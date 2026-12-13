@@ -10,10 +10,11 @@ export function createLab({
   dir = 'local',
   audit,
   live = false,
+  watch,
 } = {}) {
   if (!memory) mkdirSync(dir, { recursive: true })
   const backend = local({ memory, dir: dir + '/board' }),
-    team = board({ backend })
+    team = board({ backend, watch })
   const runs = new Map(),
     busy = new Set()
   function save(run) {
@@ -68,28 +69,44 @@ export function createLab({
   async function intake(request) {
     const spec = parseRequest(request)
     const r = { id: randomUUID(), request, spec, stage: 'decision', tasks: [] }
+    const estimate = audit?.(spec)
     const a = await work(
       r,
       'support',
       request,
-      'Open a replacement case before the original is received.',
+      estimate
+        ? 'Reviewed ' +
+            estimate.orders +
+            ' unused order lines. ' +
+            estimate.eligible +
+            ' meet the proposed terms.'
+        : 'Open a replacement case before the original is received.',
     )
     const b = await work(
       r,
       'inventory',
       'Check stock and protect ordinary orders',
-      'Reserve one available unit per eligible case. Block shipment when stock is empty.',
+      estimate
+        ? estimate.available +
+            ' eligible orders could be reserved together. ' +
+            (estimate.eligible - estimate.available) +
+            ' would wait for stock.'
+        : 'Reserve one available unit per eligible case. Block shipment when stock is empty.',
       [a],
     )
     const c = await work(
       r,
       'shipping',
       'Change the dispatch trigger',
-      'Release the reserved unit on request. Keep the original return label active.',
+      'Ship reserved units before receipt ' +
+        (spec.limit === null ? 'at any price' : 'up to $' + spec.limit) +
+        '. Other orders require the original first.',
       [b],
     )
     const f = await task(r, 'finance', 'Choose the return deadline', [c])
-    await team.as('finance').reply(f, 'When should an unreturned item enter manual review?')
+    await team
+      .as('finance')
+      .reply(f, 'Confirm the proposed ' + spec.returnDays + '-day window before generation.')
     await team.tasks.block(f, 'Waiting for the owner to set a return window.')
     r.finance = f
     save(r)
@@ -134,12 +151,9 @@ export function createLab({
           save(r)
           return inspect(id)
         }
-        const qa = await task(
-          r,
-          'audit',
-          'Verify policy and calculate eligibility across the order book',
-          [gen],
-        )
+        const qa = await task(r, 'audit', 'Verify policy and calculate eligibility across the order book', [
+          gen,
+        ])
         const reviewer = team.as('audit'),
           h = await reviewer.tasks.claim(qa)
         const report = audit ? audit(r.artifact.rule) : replay(r.artifact.rule)
@@ -152,9 +166,7 @@ export function createLab({
         r.approval = await task(r, 'owner', 'Approve the new policy for future cases', [qa])
         await team.tasks.block(
           r.approval,
-          report.passed
-            ? 'Owner approval required.'
-            : 'Replay failed. Discard and revise the conditions.',
+          report.passed ? 'Owner approval required.' : 'Replay failed. Discard and revise the conditions.',
         )
         r.stage = 'review'
       } else if (op === 'approve' && r.stage === 'review' && r.report.passed) {
@@ -178,5 +190,5 @@ export function createLab({
       busy.delete(id)
     }
   }
-  return { intake, change, inspect, close: () => backend.close() }
+  return { team, intake, change, inspect, close: () => backend.close() }
 }

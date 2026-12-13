@@ -45,6 +45,7 @@ export function openStore(file = ':memory:', demo = false) {
   const initialRule = demo ? proposed(14, 200) : base
   const db = new DatabaseSync(file)
   db.exec(`PRAGMA journal_mode=WAL; PRAGMA busy_timeout=4500; PRAGMA foreign_keys=ON;
+ CREATE TABLE IF NOT EXISTS requests(id TEXT PRIMARY KEY, data TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY,v TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS products(sku TEXT PRIMARY KEY,name TEXT NOT NULL,stock INTEGER CHECK(stock>=0));
  CREATE TABLE IF NOT EXISTS orders(ref TEXT PRIMARY KEY,sku TEXT REFERENCES products(sku),customer TEXT NOT NULL,cents INTEGER NOT NULL,added INTEGER NOT NULL);
@@ -389,21 +390,46 @@ export function openStore(file = ':memory:', demo = false) {
     }
   }
   if (demo && !get('workspace')) tx(seed)
-  function write(d) {
+  function execute(d) {
+    check(d.revision === rev(), 'Records changed in another tab. Refresh and retry.')
+    if (d.op === 'import') return ingest(d.rows).list.length
+    if (d.op === 'start') return start(d)
+    if (d.op === 'adjust') return adjust(d)
+    if (d.op === 'reset') {
+      check(demo, 'Only the sample workspace can be reset.')
+      // Preserve the journal sequence so stale tabs cannot alter a newly seeded case.
+      db.exec(
+        "DELETE FROM requests;DELETE FROM cases;DELETE FROM orders;DELETE FROM products;DELETE FROM kv;DELETE FROM journal;DELETE FROM sqlite_sequence WHERE name='cases';",
+      )
+      return seed()
+    }
+    return update(whole(d.num, 'Case', 1, 100000000), d)
+  }
+  const request = (id) => JSON.parse(one('SELECT data FROM requests WHERE id=?', id)?.data ?? 'null')
+  const saveRequest = (r) =>
+    run(
+      'INSERT INTO requests VALUES(?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data',
+      r.id,
+      JSON.stringify(r),
+    )
+  function decide(id, approve) {
     return tx(() => {
-      check(d.revision === rev(), 'Records changed in another tab. Refresh and retry.')
-      if (d.op === 'import') return ingest(d.rows).list.length
-      if (d.op === 'start') return start(d)
-      if (d.op === 'adjust') return adjust(d)
-      if (d.op === 'reset') {
-        check(demo, 'Only the sample workspace can be reset.')
-        // Preserve the journal sequence so stale tabs cannot alter a newly seeded case.
-        db.exec(
-          "DELETE FROM cases;DELETE FROM orders;DELETE FROM products;DELETE FROM kv;DELETE FROM journal;DELETE FROM sqlite_sequence WHERE name='cases';",
-        )
-        return seed()
+      const r = request(id)
+      check(r?.status === 'review', 'This decision has already been resolved.')
+      if (approve) {
+        check(r.revision === rev(), 'Records changed. Run the request again before approving.')
+        const a = r.action
+        check(['start', 'reserve', 'dispatch', 'receive'].includes(a.op), 'Unknown proposal.')
+        const result = execute({ ...a, revision: r.revision })
+        r.caseNumber = a.num ?? result
+        r.status = 'approved'
+        r.answer = 'RMA-' + r.caseNumber + ' · ' + cases().find((c) => c.num === r.caseNumber).state
+      } else {
+        r.status = 'dismissed'
+        r.answer = 'Dismissed without changing the ledger.'
       }
-      return update(whole(d.num, 'Case', 1, 100000000), d)
+      saveRequest(r)
+      return r
     })
   }
   return {
@@ -411,8 +437,53 @@ export function openStore(file = ':memory:', demo = false) {
     get,
     login,
     setup: (...args) => tx(() => configure(...args)),
-    write,
+    write: (d) => tx(() => execute(d)),
+    request,
+    saveRequest,
+    decide,
+    markBrief: (signature) => set('lastBrief', signature),
+    requests: () =>
+      all(
+        "SELECT data FROM requests WHERE json_extract(data,'$.status') IN ('review','running') OR rowid IN (SELECT rowid FROM requests ORDER BY rowid DESC LIMIT 20) ORDER BY rowid DESC",
+      ).map((row) => JSON.parse(row.data)),
     preview: normalize,
+    saveSidebar: (version, items) =>
+      tx(() => {
+        check((get('sidebar')?.version ?? 0) === version, 'Sidebar changed. Refresh and try again.')
+        set('sidebar', { version: version + 1, items })
+      }),
+    stageInput: (draft) =>
+      tx(() => {
+        check(!get('intake'), 'Review or dismiss the existing intake first.')
+        set('intake', draft)
+      }),
+    reviewInput: (id, approve, design) =>
+      tx(() => {
+        const draft = get('intake')
+        check(draft && draft.id === id, 'Intake changed. Refresh first.')
+        if (approve) {
+          if (draft.kind === 'orders')
+            execute({ op: 'import', revision: draft.revision, rows: draft.rows })
+          else {
+            check(
+              (get('erpTwin')?.id ?? '') === draft.snapshot,
+              'Snapshot changed. Dismiss and submit again.',
+            )
+            set('erpTwin', {
+              ...draft.data,
+              design,
+              id,
+              at: stamp(),
+              origin: 'Agent intake',
+              ai: !!design?.factory,
+              pages: 0,
+              steps: [],
+            })
+          }
+        }
+        set('intake', null)
+      }),
+    saveTwin: (snapshot) => tx(() => set('erpTwin', snapshot)),
     audit,
     saveDraft: (r) => tx(() => set('draft', r)),
     activate(r) {

@@ -31,7 +31,62 @@ export type Entry = {
   action: string
   detail: string
 }
+export type QueueName = 'inventory' | 'shipping' | 'overdue'
+export type QueueItem = { num: number; title: string; detail: string; draft?: string; canReserve?: boolean }
+type Policy = { shipOn: string; returnDays: number; limit: number | null }
+type Audit = {
+  eligible: number
+  available: number
+  orders: number
+  cents: number
+  checks: [string, boolean][]
+  passed: boolean
+}
+export type Operation = {
+  id: string
+  at: number
+  request: string
+  ai: boolean
+  automatic?: boolean
+  parent?: string
+  thread?: string
+  status: 'running' | 'review' | 'approved' | 'dismissed' | 'done' | 'failed'
+  answer?: string
+  intent?: string
+  fallback?: boolean
+  syncError?: boolean
+  revision: number
+  steps: {
+    who: string
+    title: string
+    result?: string
+    advice?: string
+    progress?: string
+    droid?: boolean
+    state: string
+    id: string
+    needs: string[]
+  }[]
+  action?: { op: string; reason?: string }
+  caseNumber?: number
+  ref?: string
+  customer?: string
+  title?: string
+  free?: number
+  sku?: string
+  terms?: string
+  insight?: { limit: number; additional: number; available: number }
+  simulation?: {
+    rule: Policy
+    baseline: Policy
+    current: Audit
+    next: Audit
+    alternative?: Audit & { limit: number }
+  }
+}
 export type Workspace = {
+  requests: Operation[]
+  queues: Record<QueueName, QueueItem[]>
   company: string
   operator: string
   revision: number
