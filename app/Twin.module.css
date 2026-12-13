@@ -1,0 +1,174 @@
+.wrap,
+.panel,
+.panel form,
+.steps {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.wrap {
+  container-type: inline-size;
+  max-width: 1160px;
+  margin: auto;
+  overflow-wrap: anywhere;
+}
+.grid {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 18px;
+}
+.panel {
+  align-content: start;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: white;
+  padding: 24px;
+  box-shadow: 0 2px 4px #14243b04;
+}
+.panel p,
+.actions {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--sub);
+}
+.panel button {
+  justify-self: start;
+}
+.head,
+.steps > div,
+.actions,
+.progress,
+.toggle,
+.panel h3,
+.tags {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.head > span {
+  padding: 10px;
+  display: grid;
+  border-radius: 12px;
+  background: #edf3ff;
+  color: var(--blue);
+}
+.panel h3 {
+  font-size: 16px;
+}
+.panel h3 svg,
+.steps svg,
+.progress svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  color: var(--blue);
+}
+.steps > div {
+  align-items: flex-start;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.steps > div > small {
+  margin-left: auto;
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+.steps small {
+  margin-top: 4px;
+  line-height: 1.6;
+}
+.steps svg {
+  margin-top: 2px;
+}
+.actions,
+.tags {
+  flex-wrap: wrap;
+}
+.panel input[type='url'] {
+  width: 100%;
+  padding: 11px 12px;
+  font-size: 15px;
+}
+.toggle {
+  width: fit-content;
+  cursor: pointer;
+}
+.toggle input {
+  margin: 0;
+  accent-color: var(--blue);
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+.stats div,
+.tags span,
+.progress,
+.panel .alert {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--wash);
+}
+.stats b {
+  font-size: 24px;
+  font-weight: 600;
+}
+.tags span {
+  padding: 5px 9px;
+  font-size: 12px;
+  color: #2f537f;
+}
+.panel .alert {
+  background: #fff6e9;
+  color: #895219;
+}
+.panel details {
+  border-top: 1px solid var(--line);
+  min-width: 0;
+  padding-top: 12px;
+}
+.panel summary {
+  cursor: pointer;
+  font-weight: 550;
+  font-size: 13px;
+}
+.scroll {
+  max-width: 100%;
+  overflow: auto;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  margin: 10px 0;
+}
+.scroll table {
+  white-space: nowrap;
+  width: 100%;
+  border-collapse: collapse;
+}
+.scroll td,
+.scroll th {
+  padding: 9px 12px;
+  text-align: left;
+  font-size: 12px;
+}
+.scroll th {
+  text-transform: capitalize;
+}
+@container (max-width:760px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+  .panel {
+    padding: 17px;
+  }
+  .stats {
+    grid-template-columns: 1fr 1fr;
+  }
+  .panel button {
+    white-space: normal;
+  }
+  .actions {
+    gap: 8px;
+  }
+}

@@ -7,21 +7,29 @@
     "build": "next build --webpack",
     "start": "next start --hostname 127.0.0.1 --port 4153",
     "test": "node --test test.mjs desk/*.test.mjs",
+    "demo:erp": "node demo-erp/start.mjs",
+    "test:erp": "node --test demo-erp/browser.test.mjs",
     "lab": "node server.mjs"
   },
   "dependencies": {
+    "@ai-sdk/react": "4.0.201",
     "@factory/droid-sdk": "0.12.0",
+    "@json-render/core": "0.24.0",
+    "@json-render/react": "0.24.0",
+    "@modelcontextprotocol/sdk": "1.32.2",
     "@types/node": "^24.19.5",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vercel/board": "0.80.0",
+    "ai": "7.1.5",
     "csv-parse": "^7.0.3",
     "lucide-react": "^1.91.0",
     "next": "^16.5.1",
+    "playwright-core": "1.66.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "typescript": "^5.9.3",
-    "zod": "3.25.76"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "prettier": "^3.10.2"

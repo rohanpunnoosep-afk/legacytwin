@@ -1,6 +1,13 @@
 export default {
   devIndicators: false,
-  serverExternalPackages: ['@vercel/board', '@factory/droid-sdk', 'csv-parse'],
+  serverExternalPackages: [
+    '@modelcontextprotocol/sdk',
+    'zod',
+    '@vercel/board',
+    '@factory/droid-sdk',
+    'csv-parse',
+    'playwright-core',
+  ],
   outputFileTracingRoot: process.cwd(),
   poweredByHeader: false,
   async headers() {
