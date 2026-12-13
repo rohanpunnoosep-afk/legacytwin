@@ -1107,3 +1107,112 @@ dialog::backdrop,
     transition: none !important;
   }
 }
+
+/* Relay's warm paper surface and high-contrast control rail. */
+:root {
+  --wash: #f7f7f2;
+  --ink: #17243b;
+  --line: #dfe2e5;
+  --blue: #2358e5;
+}
+.rail {
+  background: #14213a;
+}
+.brand {
+  font-size: 25px;
+  font-weight: 720;
+  letter-spacing: -0.055em;
+}
+.brand > span {
+  background: #ffdb50;
+  color: #112039;
+  border-radius: 7px;
+  border: 0;
+  box-shadow: inset 0 -2px 0 #c88d19;
+}
+.category,
+.operator > span,
+.top .sample {
+  font-family: Mono, monospace;
+}
+.rail nav button[aria-current] {
+  background: #2458df;
+  border-color: #4674f5;
+}
+.rail nav button[aria-current] svg {
+  color: white;
+}
+.rail .org {
+  background: #20304b;
+}
+.top {
+  background: #fffefa;
+}
+.top .sample {
+  color: #634609;
+  background: #fff2ba;
+  border: 1px solid #efdc94;
+  letter-spacing: -0.035em;
+}
+.content {
+  padding-top: 24px;
+}
+@media (max-width: 700px) {
+  .content {
+    padding-top: 17px;
+  }
+}
+
+/* The module list scrolls independently of workspace and account controls. */
+.rail .brand,
+.rail .org,
+.rail .foot {
+  flex-shrink: 0;
+}
+.rail nav {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #445474 transparent;
+  min-height: 135px;
+}
+.rail nav button > span,
+.top b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rail .category {
+  padding-top: 20px;
+  padding-bottom: 7px;
+}
+.rail .foot {
+  padding-top: 12px;
+}
+.rail .foot button {
+  padding-block: 8px;
+}
+dialog[aria-label='Customize sidebar'] {
+  width: min(94vw, 834px);
+  max-height: 94dvh;
+  padding: 22px;
+}
+@media (max-height: 800px) {
+  .rail .brand {
+    height: 56px;
+  }
+  .rail .category {
+    padding-top: 13px;
+  }
+  .rail .operator {
+    padding-top: 10px;
+    margin-top: 6px;
+  }
+  .rail nav button {
+    padding-block: 8px;
+  }
+}
+@media (max-width: 700px) {
+  dialog[aria-label='Customize sidebar'] {
+    padding: 15px;
+  }
+}

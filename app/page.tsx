@@ -1,12 +1,11 @@
 'use client'
 import { useState, useEffect, useRef, FormEvent, ReactNode } from 'react'
 import {
-  ArrowLeftRight,
   Inbox,
-  ShoppingBag,
+  Plug,
+  Sparkles,
+  SlidersHorizontal,
   Boxes,
-  Workflow as Flow,
-  History,
   ArrowUpRight,
   Plus,
   ChevronsUpDown,
@@ -28,7 +27,6 @@ import {
   RotateCcw,
   LockKeyhole,
   Building2,
-  Layers,
   Menu,
   Headphones,
   Monitor,
@@ -54,11 +52,14 @@ import {
   download,
 } from './records'
 import Intake from './Intake'
+import Twin from './Twin'
+import Platform from './Platform'
+import { AgentAccess, useAccess } from './AgentAccess'
+import Operations from './Operations'
 import Workflow from './Workflow'
 
-const screens = ['Replacements', 'Orders', 'Inventory', 'Workflow', 'Activity'] as const
-const icons = [ArrowLeftRight, ShoppingBag, Boxes, Flow, History]
-type Screen = (typeof screens)[number]
+import { ModuleNav, ModuleEditor, DataView, useSources, type Sidebar, ordered } from './Modules'
+
 const titles = {
   start: 'New replacement',
   dispatch: 'Record shipment',
@@ -71,6 +72,8 @@ const titles = {
   import: 'Import orders',
   reset: 'Reset sample data',
   switch: 'Workspaces',
+  modules: 'Customize sidebar',
+  access: 'Agent access',
 }
 type Modal = keyof typeof titles
 const filters = [
@@ -91,7 +94,9 @@ function Brand() {
   return (
     <div className="brand">
       <span>
-        <Layers size={22} strokeWidth={2.5} />
+        <svg width="25" height="25" viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="currentColor" d="M2 3h14v3h4v3h2v6h-4v3h3v3h-6v-3h-3v-3H8v6H2v-9h13V9H2z" />
+        </svg>
       </span>
       Relay
     </div>
@@ -181,8 +186,14 @@ function Desk({ scope, change }: { scope: Scope; change: (s: Scope) => void }) {
   const [state, setState] = useState<Workspace | null>(null),
     [factory, setFactory] = useState(false),
     [locked, setLocked] = useState<boolean | null>(null)
-  const [screen, setScreen] = useState<Screen>('Replacements'),
-    [q, setQ] = useState(''),
+  const [sidebar, setSidebar] = useState<Sidebar | null>(null)
+  const sources = useSources(state, sidebar)
+  const [route, setRoute] = useState('')
+  const modules = ordered(sidebar?.items ?? [])
+  const current = modules.find((m) => m.id.toLowerCase() === route) ?? modules.find((m) => !m.hidden)
+  const screen = current?.id ?? 'Operations'
+  const source = sources.find((t) => t.id === current?.source)
+  const [q, setQ] = useState(''),
     [filter, setFilter] = useState('Open'),
     [selected, select] = useState(0)
   const [detail, showDetail] = useState(false),
@@ -194,6 +205,13 @@ function Desk({ scope, change }: { scope: Scope; change: (s: Scope) => void }) {
     [busy, setBusy] = useState(false),
     [toast, tell] = useState(''),
     [page, setPage] = useState(0)
+  const [northline, setNorthline] = useState<{ phase: string; progress: string; error?: string } | null>(
+    null,
+  )
+  const [intake, setIntake] = useState(null)
+  const [runId, setRun] = useState('')
+  const access = useAccess(!!state, sidebar?.snapshot, call)
+  const [floorKey, resetFloor] = useState(0)
   const gate = useRef(false)
   useEffect(() => {
     if (toast) {
@@ -205,11 +223,14 @@ function Desk({ scope, change }: { scope: Scope; change: (s: Scope) => void }) {
     setModal(null)
     setError('')
   }
-  function go(s: Screen, history = true) {
-    if (history && screen !== s) window.history.pushState(null, '', '#' + s.toLowerCase())
+  function go(s: string, history = true) {
+    if (history && window.location.hash !== '#' + s.toLowerCase())
+      window.history.pushState(null, '', '#' + s.toLowerCase())
     window.scrollTo(0, 0)
     tell('')
-    setScreen(s)
+    if (s === 'Operations' && history) resetFloor((key) => key + 1)
+    setRun('')
+    setRoute(s.toLowerCase())
     setPage(0)
     setQ('')
     setMenu(false)
@@ -240,16 +261,28 @@ function Desk({ scope, change }: { scope: Scope; change: (s: Scope) => void }) {
       const res = await fetch('/api/ops', {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-relay': 'operations' },
-        body: JSON.stringify({ ...d, scope, revision: state?.revision }),
+        body: JSON.stringify({
+          version: sidebar?.version,
+          snapshot: sidebar?.snapshot,
+          ...d,
+          scope,
+          desk: true,
+          revision: state?.revision,
+        }),
       })
       if (!res.headers.get('content-type')?.includes('application/json'))
         throw Error('Relay is unavailable. Refresh and check your most recent change.')
       const data = await res.json()
       if (data.error) throw Error(data.error)
+      if ('northline' in data) setNorthline(data.northline)
+      if ('intake' in data) setIntake(data.intake)
+      if (data.sidebar) setSidebar(data.sidebar)
       if (data.locked) {
+        setIntake(null)
+        setSidebar(null)
         setState(null)
         setLocked(data.setup)
-        go('Replacements', false)
+        go(window.location.hash.slice(1), false)
         if (d.op !== 'state' && d.op !== 'logout') throw Error('Session ended. Unlock to continue.')
       }
       if (data.state) {
@@ -288,20 +321,28 @@ function Desk({ scope, change }: { scope: Scope; change: (s: Scope) => void }) {
     }
   }
   useEffect(() => {
-    const navigate = () =>
-      go(screens.find((s) => '#' + s.toLowerCase() === window.location.hash) ?? 'Replacements', false)
+    const navigate = () => go(window.location.hash.slice(1), false)
     navigate()
     window.addEventListener('hashchange', navigate)
     if (!gate.current) void perform({ op: 'state' })
     return () => window.removeEventListener('hashchange', navigate)
   }, [])
   useEffect(() => {
-    const timer = setInterval(() => {
-      if (!gate.current && state && !modal && !document.hidden && (screen !== 'Workflow' || !sample))
-        void call({ op: 'state' }).catch(() => setError('Could not refresh. Check the local server.'))
-    }, 60000)
+    const timer = setInterval(
+      () => {
+        if (!gate.current && state && !modal && !document.hidden && (screen !== 'Workflow' || !sample))
+          void call({ op: 'state' }).catch(() => setError('Could not refresh. Check the local server.'))
+      },
+      northline?.phase === 'scanning' || state?.requests?.some((r) => r.status === 'running')
+        ? 650
+        : screen === 'Home'
+          ? 5000
+          : screen === 'Operations'
+            ? 15000
+            : 60000,
+    )
     return () => clearInterval(timer)
-  }, [state, screen, modal])
+  }, [state, screen, modal, northline])
   function submit(e: FormEvent<HTMLFormElement>, d: Command) {
     e.preventDefault()
     void perform({ ...Object.fromEntries(new FormData(e.currentTarget)), ...d })
@@ -311,7 +352,7 @@ function Desk({ scope, change }: { scope: Scope; change: (s: Scope) => void }) {
       {error}
     </div>
   ) : null
-  if (!state)
+  if (!state || !sidebar || !current)
     return (
       <div className="center">
         <section className="access">
@@ -695,15 +736,17 @@ function Desk({ scope, change }: { scope: Scope; change: (s: Scope) => void }) {
 
   const newCase = () => pop(unused.length ? 'start' : 'manual')
   const intro =
-    screen === 'Replacements'
-      ? 'Manage returns, stock reservations and replacement shipments.'
-      : screen === 'Orders'
-        ? 'Each order line can have one active replacement.'
-        : screen === 'Inventory'
-          ? 'Track available units and reservations across replacement cases.'
-          : screen === 'Activity'
-            ? 'Review changes to cases, inventory and workflow policies.'
-            : 'Configure replacement rules for future cases.'
+    screen === 'ERP'
+      ? 'Build a local snapshot from your signed-in ERP.'
+      : screen === 'Replacements'
+        ? 'Manage returns, stock reservations and replacement shipments.'
+        : screen === 'Orders'
+          ? 'Each order line can have one active replacement.'
+          : screen === 'Inventory'
+            ? 'Track available units and reservations across replacement cases.'
+            : screen === 'Activity'
+              ? 'Review changes to cases, inventory and workflow policies.'
+              : 'Configure replacement rules for future cases.'
   return (
     <div className="shell">
       {menu && <div className="scrim" onClick={() => setMenu(false)} />}
@@ -717,28 +760,28 @@ function Desk({ scope, change }: { scope: Scope; change: (s: Scope) => void }) {
           </div>
           <ChevronsUpDown />
         </button>
-        <nav>
-          {screens.map((s, i) => {
-            const I = icons[i]
-            return (
-              <div key={s}>
-                {(i === 0 || i === 3) && <div className="category">{i ? 'Manage' : 'Operations'}</div>}
-                <button
-                  title={s}
-                  aria-label={s}
-                  aria-current={screen === s ? 'page' : undefined}
-                  onClick={() => go(s)}
-                >
-                  <I />
-                  <span>{s}</span>
-                  {i === 0 && <small>{active}</small>}
-                  {i === 3 && !!state.draft && <i />}
-                </button>
-              </div>
-            )
-          })}
-        </nav>
+        <ModuleNav
+          items={modules}
+          active={active}
+          draft={!!state.draft}
+          sources={sources}
+          screen={screen}
+          go={go}
+          edit={() => pop('modules', 'new')}
+        />
         <div className="foot">
+          <button aria-label="Agent access" title="Agent access" onClick={() => pop('access')}>
+            <Plug />
+            <span>Agent access{access.grant ? ' · On' : ''}</span>
+          </button>
+          <button
+            title="Customize sidebar"
+            aria-label="Customize sidebar"
+            onClick={() => pop('modules', screen)}
+          >
+            <SlidersHorizontal />
+            <span>Customize sidebar</span>
+          </button>
           {sample ? (
             <>
               <button
@@ -782,8 +825,20 @@ function Desk({ scope, change }: { scope: Scope; change: (s: Scope) => void }) {
             {company}
           </button>
           <ChevronRight size={14} />
-          <b>{screen}</b>
+          <b>{current.label}</b>
           <div className="spacer" />
+          {screen !== 'Home' && (
+            <button
+              className="plain link"
+              onClick={() => {
+                go('Home')
+                requestAnimationFrame(() => document.getElementById('twin-question')?.focus())
+              }}
+            >
+              <Sparkles />
+              Ask twin
+            </button>
+          )}
           {sample && (
             <button onClick={() => pop('switch')} className="sample">
               Sample data
@@ -800,33 +855,75 @@ function Desk({ scope, change }: { scope: Scope; change: (s: Scope) => void }) {
           </button>
         </div>
         <div className="content">
-          <header className="pageTitle">
-            <div>
-              <h1>{screen}</h1>
-              <p>{intro}</p>
-            </div>
-            {['Replacements', 'Orders'].includes(screen) && (
-              <div className="buttons">
-                <button onClick={() => pop('import')}>
-                  <Upload />
-                  Import orders
-                </button>
-                {screen === 'Orders' ? (
-                  <button className="primary" onClick={() => pop('manual')}>
-                    <Plus />
-                    Add order
-                  </button>
-                ) : (
-                  <button className="primary" onClick={newCase}>
-                    <Plus />
-                    {unused.length ? 'New case' : 'Add order'}
-                  </button>
-                )}
+          {!source && screen !== 'Operations' && screen !== 'Home' && (
+            <header className="pageTitle">
+              <div>
+                <h1>{current.label}</h1>
+                <p>{intro}</p>
               </div>
-            )}
-          </header>
+              {['Replacements', 'Orders'].includes(screen) && (
+                <div className="buttons">
+                  <button onClick={() => pop('import')}>
+                    <Upload />
+                    Import orders
+                  </button>
+                  {screen === 'Orders' ? (
+                    <button className="primary" onClick={() => pop('manual')}>
+                      <Plus />
+                      Add order
+                    </button>
+                  ) : (
+                    <button className="primary" onClick={newCase}>
+                      <Plus />
+                      {unused.length ? 'New case' : 'Add order'}
+                    </button>
+                  )}
+                </div>
+              )}
+            </header>
+          )}
           {!modal && warning}
-          {screen === 'Replacements' ? (
+          {source ? (
+            <DataView
+              key={screen}
+              sidebar={sidebar}
+              item={current}
+              source={source}
+              edit={() => pop('modules', screen)}
+              focusCase={focusCase}
+            />
+          ) : screen === 'Home' ? (
+            <Platform
+              key={sidebar.snapshot}
+              northline={northline}
+              state={state}
+              scope={scope}
+              sidebar={sidebar}
+              sources={sources}
+              factory={factory}
+              busy={busy}
+              intake={sidebar.demo ? null : intake}
+              call={call}
+              go={go}
+              upload={() => pop('import')}
+              operation={(id) => {
+                go('Operations')
+                setRun(id)
+              }}
+            />
+          ) : screen === 'Operations' ? (
+            <Operations
+              key={floorKey}
+              initialRequest={runId}
+              state={state}
+              call={call}
+              factory={factory}
+              sample={sample}
+              focusCase={focusCase}
+              go={go}
+              importOrders={() => pop('import')}
+            />
+          ) : screen === 'Replacements' ? (
             <>
               <div className="metrics">
                 {cards.map((card) => {
@@ -898,6 +995,15 @@ function Desk({ scope, change }: { scope: Scope; change: (s: Scope) => void }) {
                 )}
               </div>
             </>
+          ) : screen === 'ERP' ? (
+            <Twin
+              sample={sample}
+              factory={factory}
+              call={call}
+              home={() => go('Home')}
+              switchCompany={() => change('company')}
+              orders={() => go('Orders')}
+            />
           ) : screen === 'Workflow' ? (
             <Workflow state={state} factory={factory} call={call} />
           ) : (
@@ -1008,9 +1114,35 @@ function Desk({ scope, change }: { scope: Scope; change: (s: Scope) => void }) {
           title={titles[modal]}
           close={close}
           busy={busy}
-          wide={modal === 'import' || modal === 'manual'}
+          wide={modal === 'import' || modal === 'manual' || modal === 'modules'}
         >
-          {modal === 'switch' ? (
+          {modal === 'access' ? (
+            <AgentAccess access={access} demo={!!sidebar.demo} busy={busy} />
+          ) : modal === 'modules' ? (
+            <>
+              {warning}
+              <ModuleEditor
+                sidebar={sidebar}
+                sources={sources}
+                selected={chosen}
+                busy={busy}
+                close={close}
+                save={async (d, openId) => {
+                  try {
+                    const data = await call(d)
+                    const next = ordered((data.sidebar as Sidebar).items)
+                    if (openId) go(openId)
+                    else if (!next.some((m) => m.id === screen && !m.hidden))
+                      go(next.find((m) => !m.hidden)!.id)
+                    else close()
+                    tell('Sidebar updated')
+                  } catch (e) {
+                    setError((e as Error).message)
+                  }
+                }}
+              />
+            </>
+          ) : modal === 'switch' ? (
             <div className="stack">
               {warning}
               {(['sample', 'company'] as Scope[]).map((s) => (
