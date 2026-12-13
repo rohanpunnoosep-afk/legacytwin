@@ -1,0 +1,29 @@
+{
+  "private": true,
+  "name": "relay-operations",
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --webpack --hostname 127.0.0.1 --port 4153",
+    "build": "next build --webpack",
+    "start": "next start --hostname 127.0.0.1 --port 4153",
+    "test": "node --test test.mjs desk/*.test.mjs",
+    "lab": "node server.mjs"
+  },
+  "dependencies": {
+    "@factory/droid-sdk": "0.12.0",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vercel/board": "0.80.0",
+    "csv-parse": "^7.0.3",
+    "lucide-react": "^1.91.0",
+    "next": "^16.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^5.9.3",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.2"
+  }
+}

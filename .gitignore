@@ -1,0 +1,9 @@
+.env
+node_modules/
+*.sqlite*
+local/
+
+desk-store/
+
+.next/
+*.tsbuildinfo
