@@ -18,7 +18,7 @@ status() { curl -s -o /dev/null -X POST "$LT_URL/api/events" -H 'content-type: a
 
 run() {
   status "$1" running "$1 droid started ($MODEL)"
-  if droid exec --auto low -m "$MODEL" -f "scripts/factory/prompts/$1.md" > "twin/generated/$1.log" 2>&1; then
+  if droid exec --auto medium -m "$MODEL" -f "scripts/factory/prompts/$1.md" > "twin/generated/$1.log" 2>&1; then
     echo "   $1 droid done"; status "$1" done "$1 droid finished"
   else
     echo "   $1 droid FAILED, see twin/generated/$1.log"; status "$1" failed "$1 droid failed"; return 1
