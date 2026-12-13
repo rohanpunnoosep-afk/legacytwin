@@ -1,0 +1,25 @@
+import { connection } from "next/server";
+import { CHECKLIST } from "@/lib/checklist";
+import { latestBuild, ws } from "@/lib/workspace";
+import type { AppState } from "@/app/components/api";
+
+export async function GET() {
+  await connection(); // live in-memory state: never prerender
+  const { sources, cards, questions, builds, reports } = ws();
+  let latest: AppState["latest"] = null;
+  const build = latestBuild();
+  if (build) {
+    const { seed, ...rest } = build;
+    latest = { ...rest, seedCounts: Object.fromEntries(Object.entries(seed).map(([set, rows]) => [set, rows.length])) };
+  }
+  const state: AppState = {
+    sources,
+    cards,
+    questions,
+    builds: builds.map(({ version, builtAt, fidelity, changes }) => ({ version, builtAt, fidelity, changes })),
+    latest,
+    reports,
+    checklist: CHECKLIST,
+  };
+  return Response.json(state);
+}

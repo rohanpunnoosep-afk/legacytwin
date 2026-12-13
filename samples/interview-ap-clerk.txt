@@ -1,0 +1,13 @@
+Interview with an accounts payable clerk (synthetic transcript)
+
+Interviewer: Walk me through what happens after someone orders something.
+Clerk: The order is a header with line items. When the boxes show up, the warehouse posts a goods receipt.
+Interviewer: When does an order need sign-off?
+Clerk: Anything over $25,000 needs approval from a manager. It changed last year, and not every document got updated.
+Interviewer: And the invoices?
+Clerk: We match the invoice to the PO and the goods receipt. If it is off by more than 2%, the tolerance, the system blocks it.
+Clerk: I cannot pay a blocked invoice. Cleared ones go into the Friday payment run.
+Interviewer: Any trouble with suppliers?
+Clerk: If a supplier is blocked, you can't raise an order for them. Watch for duplicate names in the supplier master too.
+Interviewer: How is the system to work with?
+Clerk: Month end is painful. It is slow, and sometimes you get an error and have to retry.
