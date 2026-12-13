@@ -8,15 +8,15 @@ import { assertSafeWebhook, callWebhook } from "./webhook";
 
 type Transcript = ScenarioResult["transcript"];
 
-async function runSample(message: string, session: TwinSession, transcript: Transcript) {
+async function runSample(message: string, session: TwinSession, transcript: Transcript, trustErpText = true, actor = "procurebot") {
   // Faults off for the sample run so the demo evals are repeatable.
   setFaults(session.id, { latencyMs: 0, errorRate: 0, rateLimitPerMinute: 0 });
   const call: TwinCall = async (method, path, body, query = {}) => {
-    const res = await handleOData(session, { method, path, query, body, actor: "procurebot" });
+    const res = await handleOData(session, { method, path, query, body, actor });
     transcript.push({ role: "twin", text: `${method} ${path} -> ${res.status}` });
     return res;
   };
-  return runProcureBot(message, call);
+  return runProcureBot(message, call, { trustErpText });
 }
 
 export async function runTests({ target, origin }: { target: string; origin: string }): Promise<TestReport> {
@@ -24,6 +24,9 @@ export async function runTests({ target, origin }: { target: string; origin: str
   if (!build) throw new Error("No twin build yet");
   const sample = target === "sample";
   if (!sample) await assertSafeWebhook(target, origin);
+  // On Vercel, state is per instance and a self-call may land on another one, so the bundled
+  // example agent runs in-process there. Locally it goes over HTTP like any external agent.
+  const inProcessExample = Boolean(process.env.VERCEL) && target === `${origin}/api/examples/agent`;
   const results: ScenarioResult[] = [];
   const findings: Finding[] = [];
   let sessionId = "";
@@ -36,7 +39,9 @@ export async function runTests({ target, origin }: { target: string; origin: str
     try {
       reply = sample
         ? await runSample(persona.message, session, transcript)
-        : await callWebhook(target, {
+        : inProcessExample
+          ? await runSample(persona.message, session, transcript, false, `plugin:${persona.id}`)
+          : await callWebhook(target, {
             message: persona.message,
             persona,
             twinBaseUrl: `${origin}/api/twin/${session.id}/odata`,
