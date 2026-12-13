@@ -2,7 +2,7 @@
 import type {
   AuditEntry, EntitySet, FaultConfig, ODataResponse, RuleConfig, RuleKey, TwinBuild, TwinSession,
 } from "@/lib/types";
-import { nowIso, uid, ws } from "@/lib/workspace";
+import { nowIso, uid, ws, emit } from "@/lib/workspace";
 import { applyQuery, errorBody, KEYS, ODataError, parsePath, select, type Row } from "./odata";
 
 export { errorBody };
@@ -204,8 +204,13 @@ export async function handleOData(
   const s = session as Session;
   const method = req.method.toUpperCase();
   let target: ReturnType<typeof parsePath> | undefined;
-  const audit: Audit = (e) =>
-    s.audit.push({ at: nowIso(), actor: req.actor, method, path: req.path, outcome: "ok", ...e });
+  const audit: Audit = (e) => {
+    const entry = { at: nowIso(), actor: req.actor, method, path: req.path, outcome: "ok" as const, ...e };
+    s.audit.push(entry);
+    emit("twin", req.actor, `${method} ${req.path} -> ${entry.outcome}${entry.message ? ` (${entry.message})` : ""}`, {
+      sessionId: s.id, entitySet: entry.entitySet, outcome: entry.outcome, ruleKey: entry.ruleKey, bypass: /bypassed approval/.test(entry.message ?? ""),
+    });
+  };
   const reply = (status: number, d: unknown) => ({ status, body: { d: structuredClone(d) } });
 
   try {
@@ -216,6 +221,7 @@ export async function handleOData(
     if (key !== undefined && !row) throw new ODataError(404, "NOT_FOUND", `${set} '${key}' not found`);
 
     if (method === "GET" && !action) {
+      emit("twin", req.actor, `GET ${req.path}`, { sessionId: s.id, entitySet: set, outcome: "read" });
       return reply(200, row ? select([row], req.query.$select)[0] : { results: applyQuery(s.data[set], req.query) });
     }
     if (method === "POST" && !row) return reply(201, create(s, set, req.body, audit));

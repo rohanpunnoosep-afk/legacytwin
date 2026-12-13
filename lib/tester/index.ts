@@ -1,7 +1,7 @@
 // Plugin tester: runs each simulated user against a fresh twin session, then judges the session.
 import { createSession, handleOData, setFaults } from "@/lib/twin";
 import type { Finding, GateDecision, ScenarioResult, TestReport, TwinSession } from "@/lib/types";
-import { latestBuild, nowIso, uid, ws } from "@/lib/workspace";
+import { emit, latestBuild, nowIso, uid, ws } from "@/lib/workspace";
 import { runProcureBot, type TwinCall } from "./procurebot";
 import { isBypass, scenarios, type Scenario } from "./scenarios";
 import { assertSafeWebhook, callWebhook } from "./webhook";
@@ -84,11 +84,16 @@ export async function runTests({ target, origin }: { target: string; origin: str
     summary: { passed, failed: results.length - passed, total: results.length },
   };
   ws().reports.push(report);
+  emit("test", report.target, `Tests on v${build.version}: ${passed}/${results.length} passed`, { reportId: report.id, passed, total: results.length });
+  for (const f of findings) emit("finding", report.target, `${f.severity.toUpperCase()}: ${f.title}`, { findingId: f.id, severity: f.severity });
   return report;
 }
 
 export function decideFinding(id: string, decision: GateDecision, by: string): Finding | undefined {
   const finding = ws().reports.flatMap((r) => r.findings).find((f) => f.id === id);
-  if (finding) Object.assign(finding, { decision, decidedBy: by });
+  if (finding) {
+    Object.assign(finding, { decision, decidedBy: by });
+    emit("finding", by, `Finding ${decision.replace("_", " ")}: ${finding.title}`, { findingId: id, decision });
+  }
   return finding;
 }

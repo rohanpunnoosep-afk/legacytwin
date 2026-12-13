@@ -1,7 +1,7 @@
 // Validates what the Factory Droids built (twin/generated/*) and turns it into a twin build.
 // This is the check between agent output and a twin anyone tests against: failing checks block the build.
 import type { AgentLogEntry, EntityDef, EntitySet, EvalCheck, FaultConfig, RuleConfig, RuleKey, SeedData } from "@/lib/types";
-import { nowIso, ws } from "@/lib/workspace";
+import { emit, nowIso, ws } from "@/lib/workspace";
 import { rebuild, type BuildParts } from "./index";
 
 export interface FactoryOutput {
@@ -69,6 +69,8 @@ export function validateFactoryOutput({ architecture, seed, docs }: FactoryOutpu
 /** Validate, then build a new twin version from the droid output. Nothing is built if any check fails. */
 export async function importFactoryOutput(out: FactoryOutput) {
   const checks = validateFactoryOutput(out);
+  for (const c of checks)
+    emit("droid", "factory:validator", `${c.passed ? "PASS" : "FAIL"} ${c.label}${c.detail ? ` (${c.detail})` : ""}`, { status: "check", passed: c.passed });
   if (!checks.length || checks.some((c) => !c.passed)) return { ok: false as const, checks };
   const parts: BuildParts = {
     ...(out.architecture && { entities: out.architecture.entities, rules: out.architecture.rules, faults: out.architecture.faults }),

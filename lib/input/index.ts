@@ -2,7 +2,7 @@ import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { CHECKLIST } from "@/lib/checklist";
 import type { OpenQuestion, RuleCard, SourceType } from "@/lib/types";
-import { nowIso, uid, ws } from "@/lib/workspace";
+import { emit, nowIso, uid, ws } from "@/lib/workspace";
 import { extract } from "./extract";
 import { SPECS, money, type Params } from "./specs";
 
@@ -12,7 +12,9 @@ export async function ingest(sources: { type: SourceType; name: string; text: st
     if (ws().sources.some((s) => s.name === input.name && s.text === input.text)) continue;
     const source = { ...input, id: uid("src"), addedAt: nowIso() };
     ws().sources.push(source);
-    for (const card of await extract(source)) merge(card);
+    const cards = await extract(source);
+    for (const card of cards) merge(card);
+    emit("source", "input-layer", `Read ${source.name}: ${cards.length} rule cards`, { type: source.type, cards: cards.length });
   }
   refreshQuestions();
 }
@@ -117,5 +119,6 @@ export function resolveQuestion(id: string, answer: string, by: string): void {
     card.humanNote = `${by}: ${answer}`;
   }
   q.resolved = { answer, by, at: nowIso() };
+  emit("question", by, `Answered "${q.question}" with ${answer}`, { questionId: id });
   refreshQuestions();
 }

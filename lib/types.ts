@@ -192,8 +192,21 @@ export interface TestReport {
   summary: { passed: number; failed: number; total: number };
 }
 
+// ---------- Event feed (visual view) ----------
+export type EventKind = "system" | "source" | "build" | "question" | "mcp" | "twin" | "test" | "finding" | "droid";
+export interface LtEvent {
+  id: number;
+  at: string;
+  kind: EventKind;
+  actor: string; // who did it: "human", "mcp:<tool>", "procurebot", "factory:data-droid"
+  message: string;
+  data?: Record<string, unknown>; // e.g. { entitySet, outcome, status, version }
+}
+
 // ---------- Workspace (whole app state) ----------
 export interface Workspace {
+  system: { name: string; description: string };
+  events: LtEvent[];
   sources: Source[];
   cards: RuleCard[];
   questions: OpenQuestion[];

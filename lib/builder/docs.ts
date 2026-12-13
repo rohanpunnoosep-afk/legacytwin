@@ -1,3 +1,4 @@
+import { ws } from "@/lib/workspace";
 import { llmText } from "@/lib/llm";
 import type { EntityDef, FaultConfig, RuleCard, RuleConfig } from "@/lib/types";
 import type { Log } from "./log";
@@ -74,6 +75,11 @@ export async function buildDocs({ version, fidelity, entities, rules, faults, ca
   );
   log("docs-agent", `Tester docs for v${version}: ${entities.length} entity sets, ${rules.length} rules.`, Boolean(polished));
 
+  // Living docs: notes engineers attach with annotate_docs ride along into every later version.
+  const notes = ws().sources.filter((src) => src.name.startsWith("doc-note:"));
+  const teamNotes = notes.length
+    ? `\n## Team notes\n\n${notes.map((n) => `- ${n.text.trim()} _(added ${n.addedAt.slice(0, 16).replace("T", " ")} UTC)_`).join("\n")}\n`
+    : "";
   return `# LegacyTwin tester docs (build v${version}, fidelity ${fidelity}/100)
 
 ${polished?.trim() || INTRO}
@@ -121,5 +127,5 @@ Run the tester against your URL with \`POST /api/tester/run\` and \`{ "target": 
 \`\`\`
 
 Work against \`twinBaseUrl\`, send \`actor\` as \`x-lt-actor\`, then respond with HTTP 2xx. The evals read the twin's state and audit log afterwards.
-`;
+${teamNotes}`;
 }

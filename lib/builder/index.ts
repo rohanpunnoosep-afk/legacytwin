@@ -1,6 +1,6 @@
 import { CHECKLIST } from "@/lib/checklist";
 import type { AgentLogEntry, OpenQuestion, RuleCard, RuleConfig, TwinBuild } from "@/lib/types";
-import { latestBuild, nowIso, ws } from "@/lib/workspace";
+import { emit, latestBuild, nowIso, ws } from "@/lib/workspace";
 import { buildArchitecture } from "./architecture";
 import { buildData } from "./data";
 import { buildDocs } from "./docs";
@@ -78,6 +78,8 @@ export async function buildTwin(cards: RuleCard[], questions: OpenQuestion[], pr
 export async function rebuild(parts: BuildParts = {}, log: AgentLogEntry[] = []): Promise<TwinBuild> {
   const build = await buildTwin(ws().cards, ws().questions, latestBuild(), parts);
   build.agentLog.unshift(...log);
+  for (const e of build.agentLog) emit("build", `${e.agentSet}:${e.agent}`, e.message, { agentSet: e.agentSet, usedLLM: e.usedLLM });
+  emit("build", "twin-builder", `Twin v${build.version} built, fidelity ${build.fidelity}`, { version: build.version, fidelity: build.fidelity, changes: build.changes });
   ws().builds.push(build);
   return build;
 }

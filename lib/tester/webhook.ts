@@ -38,6 +38,11 @@ const PRIVATE = [/^127\./, /^10\./, /^192\.168\./, /^172\.(1[6-9]|2\d|3[01])\./,
  * any URL outside production, and private hosts when LT_ALLOW_PRIVATE_WEBHOOKS=1.
  */
 export async function assertSafeWebhook(target: string, origin: string) {
+  return assertPublicUrl(target, origin);
+}
+
+/** Same SSRF guard for any outbound fetch (webhooks, source links). */
+export async function assertPublicUrl(target: string, origin: string) {
   const url = new URL(target);
   if (url.origin === origin) return;
   if (process.env.NODE_ENV !== "production" || process.env.LT_ALLOW_PRIVATE_WEBHOOKS === "1") return;

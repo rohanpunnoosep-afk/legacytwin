@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { api, type AppState } from "./components/api";
 import { Gate } from "./components/Gate";
@@ -32,6 +33,7 @@ export default function Home() {
           <h1 className="text-xl font-bold">LegacyTwin</h1>
           <p className="text-sm text-slate-500">Test your code and agents against a digital twin of your ERP, never the real one.</p>
         </div>
+        <Link href="/twin" className="ml-auto text-xs font-medium text-indigo-600 hover:underline">Open visual view →</Link>
         <Button
           disabled={!!reset.busy}
           onClick={() => reset.run("reset", async () => { await api("/api/reset", {}); setEpoch((n) => n + 1); })}
