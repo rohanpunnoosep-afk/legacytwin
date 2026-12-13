@@ -3,6 +3,8 @@ Test your code and agents against a digital twin of your legacy system, never th
 
 LegacyTwin turns what people know about a confidential system (founder notes, interview transcripts, docs, industry reference architecture) into versioned rule cards, builds a working twin from them (SAP-style procure-to-pay OData API, business rules, fault injector, messy synthetic data, tester docs), then runs simulated users against your plugin and reports what happened. A human resolves conflicts in the inputs and decides on risky findings. See `docs/spec.md`.
 
+Live: https://legacytwin.vercel.app
+
 ## Run
 ```
 npm install

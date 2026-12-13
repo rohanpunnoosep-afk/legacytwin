@@ -1,0 +1,6 @@
+.env*
+!.env.example
+/.agent-logs/
+/twin/
+/node_modules/
+/.next/
