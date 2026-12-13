@@ -1,5 +1,7 @@
 // Shared contracts for every LegacyTwin layer. Change only with care: all layers import these.
 
+import type { GenericRule, TemplateEntity } from "./templates/types";
+
 // ---------- Input layer ----------
 export type SourceType = "founder_notes" | "interview" | "doc" | "industry_reference";
 
@@ -109,6 +111,8 @@ export interface TwinBuild {
   openQuestions: OpenQuestion[];
   changes: string[]; // human-readable diff vs previous build
   agentLog: AgentLogEntry[];
+  /** Set when the build came from the template library. engine "generic" builds run on lib/templates/engine.ts. */
+  template?: { id: string; name: string; industry: string; looksLike: string; engine: "p2p" | "generic"; entities: TemplateEntity[]; rules: GenericRule[] };
 }
 
 // ---------- Twin runtime ----------
@@ -205,6 +209,7 @@ export interface LtEvent {
 
 // ---------- Workspace (whole app state) ----------
 export interface Workspace {
+  templateId: string; // which template the twin is built from ("sap-p2p" is the original demo)
   system: { name: string; description: string };
   events: LtEvent[];
   sources: Source[];

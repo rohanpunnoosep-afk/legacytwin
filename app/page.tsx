@@ -49,7 +49,7 @@ export default function Home() {
       {!state ? (
         !loadError && <p className="text-sm text-slate-500">Loading…</p>
       ) : (
-        <div key={epoch} className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <div key={`${epoch}-${state.templateId}`}className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-4">
           <Inputs state={state} refresh={refresh} />
           <Twin state={state} refresh={refresh} />
           <Tester state={state} refresh={refresh} />

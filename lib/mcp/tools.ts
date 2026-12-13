@@ -3,6 +3,8 @@
 import { z } from "zod";
 import { rebuild } from "@/lib/builder";
 import { ingest, loadSamples, resolveQuestion } from "@/lib/input";
+import { getTemplate, TEMPLATES } from "@/lib/templates";
+import { useTemplate as startFromTemplate } from "@/lib/templates/select";
 import { decideFinding, runTests } from "@/lib/tester";
 import { checkSession } from "@/lib/tester/invariants";
 import { assertPublicUrl } from "@/lib/tester/webhook";
@@ -31,7 +33,7 @@ function buildFor(version?: number): TwinBuild {
   const build = version === undefined ? latestBuild() : ws().builds.find((b) => b.version === version);
   if (build) return build;
   throw new Error(
-    latestBuild() ? `No twin v${version}; latest is v${latestBuild()!.version}` : "No twin yet: call load_sample_system or add_source first",
+    latestBuild() ? `No twin v${version}; latest is v${latestBuild()!.version}` : "No twin yet: call use_template, load_sample_system or add_source first",
   );
 }
 
@@ -142,9 +144,43 @@ export const tools = {
     },
   ),
 
-  load_sample_system: tool("Load the bundled SAP procure-to-pay demo sources (synthetic) and build the twin.", none, (_, origin) =>
-    addAndBuild(loadSamples, origin, "Loaded the sample system"),
+  list_templates: tool("Prebuilt legacy-system architectures (synthetic) to start a twin from.", none, () => {
+    const rows = TEMPLATES.map(
+      (t) => `| \`${t.id}\`${t.hero ? " (hero)" : ""} | ${t.name} | ${t.industry} | ${t.looksLike} | ${t.entities.length} |`,
+    );
+    return {
+      text: `| id | name | industry | looks like | entities |\n|---|---|---|---|---|\n${rows.join("\n")}\n\nCall use_template with an id.`,
+      log: `Listed ${TEMPLATES.length} templates`,
+      data: { templates: TEMPLATES.map(({ id, name, industry, looksLike, summary }) => ({ id, name, industry, looksLike, summary })) },
+    };
+  }),
+
+  use_template: tool(
+    "Start a working twin from a template (ids: list_templates). Replaces the current workspace; refine it afterwards with add_source.",
+    z.object({ id: z.string() }),
+    async ({ id }, origin) => {
+      const template = getTemplate(id);
+      if (!template) throw new Error(`Unknown template "${id}": call list_templates`);
+      const build = await startFromTemplate(id);
+      const result = buildReport(build, origin, `Started from ${template.name}.`);
+      const entitySets = template.entities.map((e) => e.set);
+      // The SAP template runs on the original engine, whose rules live on the build.
+      const rules = template.rules.length
+        ? template.rules.map((r) => `\`${r.id}\`: ${r.description}`)
+        : build.rules.filter((r) => r.enabled).map((r) => `\`${r.key}\` ${JSON.stringify(r.params)}`);
+      result.text += `\n\n**Entity sets**\n${list(entitySets)}\n\n**Rules**\n${list(rules)}`;
+      Object.assign(result.data!, { templateId: id, entitySets, rules });
+      return result;
+    },
   ),
+
+  load_sample_system: tool("Load the bundled SAP procure-to-pay demo sources (synthetic) and build the twin.", none, async (_, origin) => {
+    if (ws().templateId === "sap-p2p") return addAndBuild(loadSamples, origin, "Loaded the sample system");
+    // The samples are the SAP demo: from another template, start over on sap-p2p (which loads and builds them).
+    const result = buildReport(await startFromTemplate("sap-p2p"), origin, "Loaded the sample system.");
+    result.data!.newCards = ws().cards.length;
+    return result;
+  }),
 
   list_rule_cards: tool(
     "List the business rule cards with confidence, sources and tests.",

@@ -7,6 +7,7 @@ const g = globalThis as unknown as { __lt?: Workspace };
 export function ws(): Workspace {
   if (!g.__lt)
     g.__lt = {
+      templateId: "sap-p2p",
       system: { name: "SAP procure-to-pay (demo)", description: "" },
       events: [],
       sources: [],

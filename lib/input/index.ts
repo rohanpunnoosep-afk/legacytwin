@@ -74,7 +74,8 @@ function refreshQuestions() {
       checklistItem: c.checklistItem,
       options: ["Yes, that is correct", "No, reject it"],
     })),
-    ...CHECKLIST.filter((i) => !ws().cards.some((c) => c.checklistItem === i.id && c.status !== "rejected")).map((i): OpenQuestion => ({
+    // The P2P checklist only applies to the SAP P2P demo; library templates ship their own coverage.
+    ...CHECKLIST.filter(() => ws().templateId === "sap-p2p").filter((i) => !ws().cards.some((c) => c.checklistItem === i.id && c.status !== "rejected")).map((i): OpenQuestion => ({
       id: `q.missing.${i.id}`,
       question: `No source covers "${i.label}". How does your system handle it?`,
       reason: "missing_coverage",

@@ -1,11 +1,13 @@
 // Business-rule invariants checked on ANY twin session, whoever drove it (a coding agent's own tests,
 // a webhook plugin, a human with curl). This is how LegacyTwin judges tests it did not script.
 import type { EvalCheck, TwinBuild, TwinSession } from "@/lib/types";
+import { checkGenericSession } from "@/lib/templates/tests";
 
 type Row = Record<string, unknown>;
 const check = (id: string, label: string, passed: boolean, detail: string): EvalCheck => ({ id, label, passed, detail });
 
 export function checkSession(session: TwinSession, build: TwinBuild): EvalCheck[] {
+  if (build.template?.engine === "generic") return checkGenericSession(session, build);
   const rule = (key: string) => build.rules.find((r) => r.key === key && r.enabled);
   const threshold = Number(rule("po.approval_threshold")?.params.amount ?? Infinity);
   const ok = session.audit.filter((a) => a.outcome === "ok");

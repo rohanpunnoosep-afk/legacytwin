@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import { Button, Chip } from "@/app/components/ui";
+import { GenericMap } from "./GenericMap";
 import { Feed, Lanes, Panel, Timeline } from "./Panels";
 import { SystemMap } from "./SystemMap";
 import { useLive } from "./useLive";
@@ -32,6 +33,11 @@ export default function TwinView() {
           <div className="min-w-0">
             <Link href="/" className="text-xs text-indigo-600 hover:underline">← Board</Link>
             <h1 className="text-lg font-bold">{system?.name ?? "LegacyTwin"}</h1>
+            {build?.template && (
+              <p className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+                <Chip tone="blue">{build.template.industry}</Chip> Looks like {build.template.looksLike}
+              </p>
+            )}
           </div>
           <span className="text-2xl font-bold text-indigo-600">{build ? `v${build.version}` : "no twin"}</span>
           <div className="w-40 text-xs">
@@ -102,7 +108,11 @@ export default function TwinView() {
                     </div>
                   }
                 >
-                  <SystemMap state={state} pulses={pulses} now={now} view={view} />
+                  {build?.template?.engine === "generic" ? (
+                    <GenericMap state={state} pulses={pulses} now={now} view={view} />
+                  ) : (
+                    <SystemMap state={state} pulses={pulses} now={now} view={view} />
+                  )}
                 </Panel>
                 <Lanes state={state} events={events} now={now} />
               </div>

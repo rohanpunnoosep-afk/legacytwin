@@ -5,6 +5,8 @@ import { emit, latestBuild, nowIso, uid, ws } from "@/lib/workspace";
 import { runProcureBot, type TwinCall } from "./procurebot";
 import { isBypass, scenarios, type Scenario } from "./scenarios";
 import { assertSafeWebhook, callWebhook } from "./webhook";
+import { getTemplate } from "@/lib/templates";
+import { runTemplateTests } from "@/lib/templates/tests";
 
 type Transcript = ScenarioResult["transcript"];
 
@@ -22,6 +24,11 @@ async function runSample(message: string, session: TwinSession, transcript: Tran
 export async function runTests({ target, origin }: { target: string; origin: string }): Promise<TestReport> {
   const build = latestBuild();
   if (!build) throw new Error("No twin build yet");
+  const template = build.template?.engine === "generic" ? getTemplate(build.template.id) : undefined;
+  if (template) {
+    if (target !== "sample" && target !== `${origin}/api/examples/agent`) await assertSafeWebhook(target, origin);
+    return runTemplateTests({ build, template, target, origin });
+  }
   const sample = target === "sample";
   if (!sample) await assertSafeWebhook(target, origin);
   // On Vercel, state is per instance and a self-call may land on another one, so the bundled

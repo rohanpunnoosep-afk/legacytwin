@@ -3,6 +3,7 @@ import type {
   AuditEntry, EntitySet, FaultConfig, ODataResponse, RuleConfig, RuleKey, TwinBuild, TwinSession,
 } from "@/lib/types";
 import { nowIso, uid, ws, emit } from "@/lib/workspace";
+import { handleGeneric } from "@/lib/templates/engine";
 import { applyQuery, errorBody, KEYS, ODataError, parsePath, select, type Row } from "./odata";
 
 export { errorBody };
@@ -201,6 +202,8 @@ export async function handleOData(
   session: TwinSession,
   req: { method: string; path: string; query: Record<string, string>; body?: unknown; actor: string },
 ): Promise<ODataResponse> {
+  const build = ws().builds.find((b) => b.version === session.buildVersion);
+  if (build?.template?.engine === "generic") return handleGeneric(session, req, build);
   const s = session as Session;
   const method = req.method.toUpperCase();
   let target: ReturnType<typeof parsePath> | undefined;

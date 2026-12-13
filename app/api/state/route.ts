@@ -5,7 +5,7 @@ import type { AppState } from "@/app/components/api";
 
 export async function GET() {
   await connection(); // live in-memory state: never prerender
-  const { sources, cards, questions, builds, reports } = ws();
+  const { templateId, system, sources, cards, questions, builds, reports } = ws();
   let latest: AppState["latest"] = null;
   const build = latestBuild();
   if (build) {
@@ -13,6 +13,8 @@ export async function GET() {
     latest = { ...rest, seedCounts: Object.fromEntries(Object.entries(seed).map(([set, rows]) => [set, rows.length])) };
   }
   const state: AppState = {
+    templateId,
+    system,
     sources,
     cards,
     questions,

@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import type { CardStatus, SourceType } from "@/lib/types";
 import { api, type AppState } from "./api";
+import { Templates } from "./Templates";
 import { Box, Button, Chip, Column, Empty, Heading, inputClass, useAction, type Tone } from "./ui";
 
 const SOURCE_TYPES: Record<SourceType, string> = {
@@ -33,7 +34,10 @@ export function Inputs({ state, refresh }: { state: AppState; refresh: () => Pro
 
   return (
     <Column step={1} title="Inputs" error={error}>
-      <Button primary disabled={!!busy} onClick={() => run("samples", () => api("/api/input/samples", {}))}>
+      <Templates active={state.latest ? state.templateId : null} busy={busy} run={run} />
+
+      {/* The samples are the SAP P2P demo: from another template, switch back to it first. */}
+      <Button primary disabled={!!busy} onClick={() => run("samples", () => api(state.templateId === "sap-p2p" ? "/api/input/samples" : "/api/templates/sap-p2p", {}))}>
         {busy === "samples" ? "Loading samples…" : "Load samples"}
       </Button>
 

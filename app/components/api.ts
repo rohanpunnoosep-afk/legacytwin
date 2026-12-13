@@ -1,7 +1,9 @@
-import type { ChecklistItem, OpenQuestion, RuleCard, Source, TestReport, TwinBuild } from "@/lib/types";
+import type { ChecklistItem, OpenQuestion, RuleCard, Source, TestReport, TwinBuild, Workspace } from "@/lib/types";
 
 /** Shape of GET /api/state. */
 export interface AppState {
+  templateId: string;
+  system: Workspace["system"];
   sources: Source[];
   cards: RuleCard[];
   questions: OpenQuestion[];

@@ -14,7 +14,8 @@ export function Twin({ state, refresh }: { state: AppState; refresh: () => Promi
   const build = state.latest;
   const previous = state.builds[state.builds.length - 2];
   const delta = build && previous ? Math.round(build.fidelity - previous.fidelity) : 0;
-  const curl = session && `curl '${session.baseUrl}/A_PurchaseOrder?$top=3'`;
+  const firstSet = Object.keys(build?.seedCounts ?? {})[0] ?? "A_PurchaseOrder";
+  const curl = session && `curl '${session.baseUrl}/${firstSet}?$top=3'`;
 
   return (
     <Column step={2} title="Twin" error={error}>

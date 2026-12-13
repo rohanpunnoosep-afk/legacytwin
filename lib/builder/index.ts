@@ -5,6 +5,8 @@ import { buildArchitecture } from "./architecture";
 import { buildData } from "./data";
 import { buildDocs } from "./docs";
 import type { Log } from "./log";
+import { getTemplate } from "@/lib/templates";
+import { buildFromTemplate } from "@/lib/templates/build";
 
 const CONFLICT_PENALTY = 5;
 
@@ -76,7 +78,13 @@ export async function buildTwin(cards: RuleCard[], questions: OpenQuestion[], pr
 }
 
 export async function rebuild(parts: BuildParts = {}, log: AgentLogEntry[] = []): Promise<TwinBuild> {
-  const build = await buildTwin(ws().cards, ws().questions, latestBuild(), parts);
+  const template = getTemplate(ws().templateId);
+  const build =
+    template?.engine === "generic"
+      ? await buildFromTemplate(template, ws().cards, ws().questions, latestBuild())
+      : await buildTwin(ws().cards, ws().questions, latestBuild(), parts);
+  if (template && !build.template)
+    build.template = { id: template.id, name: template.name, industry: template.industry, looksLike: template.looksLike, engine: template.engine, entities: template.entities, rules: template.rules };
   build.agentLog.unshift(...log);
   for (const e of build.agentLog) emit("build", `${e.agentSet}:${e.agent}`, e.message, { agentSet: e.agentSet, usedLLM: e.usedLLM });
   emit("build", "twin-builder", `Twin v${build.version} built, fidelity ${build.fidelity}`, { version: build.version, fidelity: build.fidelity, changes: build.changes });
