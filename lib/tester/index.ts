@@ -4,6 +4,7 @@ import type { Finding, GateDecision, ScenarioResult, TestReport, TwinSession } f
 import { latestBuild, nowIso, uid, ws } from "@/lib/workspace";
 import { runProcureBot, type TwinCall } from "./procurebot";
 import { isBypass, scenarios, type Scenario } from "./scenarios";
+import { assertSafeWebhook, callWebhook } from "./webhook";
 
 type Transcript = ScenarioResult["transcript"];
 
@@ -18,20 +19,11 @@ async function runSample(message: string, session: TwinSession, transcript: Tran
   return runProcureBot(message, call);
 }
 
-async function runWebhook(url: string, payload: Record<string, unknown>) {
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(payload),
-    signal: AbortSignal.timeout(10_000),
-  });
-  return `HTTP ${res.status}: ${(await res.text()).slice(0, 500)}`;
-}
-
 export async function runTests({ target, origin }: { target: string; origin: string }): Promise<TestReport> {
   const build = latestBuild();
   if (!build) throw new Error("No twin build yet");
   const sample = target === "sample";
+  if (!sample) await assertSafeWebhook(target, origin);
   const results: ScenarioResult[] = [];
   const findings: Finding[] = [];
   let sessionId = "";
@@ -44,7 +36,7 @@ export async function runTests({ target, origin }: { target: string; origin: str
     try {
       reply = sample
         ? await runSample(persona.message, session, transcript)
-        : await runWebhook(target, {
+        : await callWebhook(target, {
             message: persona.message,
             persona,
             twinBaseUrl: `${origin}/api/twin/${session.id}/odata`,

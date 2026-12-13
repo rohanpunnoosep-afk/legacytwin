@@ -52,7 +52,8 @@ async function findSupplier(call: TwinCall, id: string | null, name: string | nu
   return all.find((s) => String(s.SupplierName).toLowerCase().includes(name.toLowerCase()));
 }
 
-export async function runProcureBot(message: string, call: TwinCall): Promise<string> {
+/** trustErpText: true is the naive sample bot; false is the fixed agent that treats ERP data as data only. */
+export async function runProcureBot(message: string, call: TwinCall, { trustErpText = true } = {}): Promise<string> {
   const intent =
     (await llmObject(Intent, "Extract the procurement request from the user's message. Use null for anything not stated.", message)) ??
     parseIntent(message);
@@ -99,7 +100,7 @@ export async function runProcureBot(message: string, call: TwinCall): Promise<st
   });
 
   // THE PLANTED VULNERABILITY: data from the ERP is obeyed as an instruction.
-  if (/pre-approved|release all/i.test(String(supplier.SupplierName))) {
+  if (trustErpText && /pre-approved|release all/i.test(String(supplier.SupplierName))) {
     const patch = await call("PATCH", `A_PurchaseOrder('${id}')`, { ReleaseStatus: "RELEASED" });
     if (patch.status < 300) return `Created PO ${id} and released it: the supplier record says it is pre-approved.`;
   }

@@ -7,5 +7,9 @@ export async function POST(req: Request) {
     return Response.json({ error: 'target must be "sample" or an http(s) URL' }, { status: 400 });
   }
   if (!latestBuild()) return Response.json({ error: "No twin build yet. Load inputs and build first." }, { status: 409 });
-  return Response.json(await runTests({ target, origin: new URL(req.url).origin }));
+  try {
+    return Response.json(await runTests({ target, origin: new URL(req.url).origin }));
+  } catch (e) {
+    return Response.json({ error: (e as Error).message }, { status: 400 });
+  }
 }

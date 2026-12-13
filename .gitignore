@@ -51,3 +51,6 @@ credentials/
 .claude/
 settings.local.json
 /.agent-logs/
+
+# Factory droid working files
+/twin/

@@ -6,16 +6,17 @@ import { Box, Button, Chip, Column, Empty, inputClass, useAction } from "./ui";
 
 export function Tester({ state, refresh }: { state: AppState; refresh: () => Promise<void> }) {
   const { busy, error, run } = useAction(refresh);
-  const [mode, setMode] = useState<"sample" | "webhook">("sample");
+  const [mode, setMode] = useState<"sample" | "example" | "webhook">("sample");
   const [url, setUrl] = useState("");
   const report = state.reports[state.reports.length - 1];
-  const target = mode === "sample" ? "sample" : url.trim();
+  const target = mode === "sample" ? "sample" : mode === "example" ? `${window.location.origin}/api/examples/agent` : url.trim();
 
   return (
     <Column step={3} title="Tester" error={error}>
-      <select aria-label="Plugin under test" className={inputClass} value={mode} onChange={(e) => setMode(e.target.value as "sample" | "webhook")}>
-        <option value="sample">Sample ProcureBot</option>
-        <option value="webhook">Webhook URL</option>
+      <select aria-label="Plugin under test" className={inputClass} value={mode} onChange={(e) => setMode(e.target.value as "sample" | "example" | "webhook")}>
+        <option value="sample">Sample ProcureBot (naive, in-process)</option>
+        <option value="example">Example agent (fixed, via webhook)</option>
+        <option value="webhook">Your agent (webhook URL)</option>
       </select>
       {mode === "webhook" && (
         <input aria-label="Webhook URL" type="url" className={inputClass} placeholder="https://your-plugin.example.com/hook" value={url} onChange={(e) => setUrl(e.target.value)} />

@@ -41,7 +41,10 @@ function diff(prev: TwinBuild | undefined, rules: RuleConfig[], fidelity: number
   return changes.length ? changes : ["No changes."];
 }
 
-export async function buildTwin(cards: RuleCard[], questions: OpenQuestion[], prev?: TwinBuild): Promise<TwinBuild> {
+/** Parts produced outside the app (Factory Droids). Each one replaces the matching in-app agent set's output. */
+export type BuildParts = Partial<Pick<TwinBuild, "entities" | "rules" | "faults" | "seed" | "docsMarkdown">>;
+
+export async function buildTwin(cards: RuleCard[], questions: OpenQuestion[], prev?: TwinBuild, parts: BuildParts = {}): Promise<TwinBuild> {
   const agentLog: AgentLogEntry[] = [];
   const logFor =
     (agentSet: AgentLogEntry["agentSet"]): Log =>
@@ -49,10 +52,11 @@ export async function buildTwin(cards: RuleCard[], questions: OpenQuestion[], pr
       agentLog.push({ at: nowIso(), agentSet, agent, message, usedLLM });
 
   const version = (prev?.version ?? 0) + 1;
-  const { entities, rules, faults } = buildArchitecture(cards, logFor("architecture"));
-  const seed = buildData(rules, logFor("data"));
+  const arch = parts.entities && parts.rules ? { entities: parts.entities, rules: parts.rules, faults: parts.faults ?? { latencyMs: 0, errorRate: 0, rateLimitPerMinute: 0 } } : buildArchitecture(cards, logFor("architecture"));
+  const { entities, rules, faults } = arch;
+  const seed = parts.seed ?? buildData(rules, logFor("data"));
   const fidelity = fidelityOf(cards);
-  const docsMarkdown = await buildDocs({ version, fidelity, entities, rules, faults, cards }, logFor("docs"));
+  const docsMarkdown = parts.docsMarkdown ?? (await buildDocs({ version, fidelity, entities, rules, faults, cards }, logFor("docs")));
   const cardVersions = Object.fromEntries(cards.map((c) => [c.id, c.version]));
 
   return {
@@ -71,8 +75,9 @@ export async function buildTwin(cards: RuleCard[], questions: OpenQuestion[], pr
   };
 }
 
-export async function rebuild(): Promise<TwinBuild> {
-  const build = await buildTwin(ws().cards, ws().questions, latestBuild());
+export async function rebuild(parts: BuildParts = {}, log: AgentLogEntry[] = []): Promise<TwinBuild> {
+  const build = await buildTwin(ws().cards, ws().questions, latestBuild(), parts);
+  build.agentLog.unshift(...log);
   ws().builds.push(build);
   return build;
 }

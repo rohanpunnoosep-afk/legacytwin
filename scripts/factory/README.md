@@ -1,20 +1,13 @@
 # Factory Droid builder
 
-The offline form of the twin builder in `lib/builder`: one `droid exec` per agent set (architecture, data, docs).
+The builder's three agent sets (architecture, data, docs) as Factory Droids. The app checks their output before it becomes a twin: entity sets complete, rule params match the confirmed rule cards, seed keys unique and references intact, test fixtures present, docs cover every entity set. If any check fails, no build is made.
 
 ## Run
 
-1. Export the current rule cards from a running app (the `cards` field of `GET /api/state`):
+Needs the Factory CLI signed in (`droid`, then `/login`) and LegacyTwin running with rule cards loaded.
 
-   ```bash
-   mkdir -p twin
-   curl -s http://localhost:3000/api/state | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.stringify(JSON.parse(s).cards,null,2)))' > twin/cards.json
-   ```
+```bash
+LT_URL=http://localhost:3000 bash scripts/factory/build-twin.sh
+```
 
-2. Run the droids (needs the Factory CLI, already signed in):
-
-   ```bash
-   bash scripts/factory/build-twin.sh
-   ```
-
-Outputs land in `twin/generated/{architecture.json,seed.json,docs.md}` for review. The app does not load them; the in-app builder is the always-on form. Cards hold synthetic data only.
+`DROID_MODEL` picks the model (default `claude-sonnet-5-5`). Outputs and droid logs land in `twin/generated/`. The new twin version shows on the board with `factory:*` entries in the agent log.
