@@ -138,7 +138,10 @@ export const tools = {
       url: z.url().optional(),
     }),
     async ({ type, name, text, url }, origin) => {
-      const body = url ? [text, await fetchText(url, origin)].filter(Boolean).join("\n\n") : text;
+      // A link to a system we have a template for (e.g. a FrontAccounting install) starts from that template.
+      const known = url && TEMPLATES.find((t) => t.knownHosts?.some((h) => new URL(url).hostname.includes(h)));
+      if (known && ws().templateId !== known.id) await startFromTemplate(known.id);
+      const body = url ? [text, await fetchText(url, origin).catch((e) => `(Could not fetch ${url}: ${(e as Error).message})`)].filter(Boolean).join("\n\n") : text;
       if (!body?.trim()) throw new Error("Pass non-empty `text` or a `url`");
       return addAndBuild(() => ingest([{ type, name, text: body }]), origin, `Added ${name}`);
     },
@@ -247,7 +250,7 @@ export const tools = {
       const session = createSession(build);
       const baseUrl = `${origin}/api/twin/${session.id}/odata`;
       return {
-        text: `Session \`${session.id}\` on twin v${build.version}.\nBase URL: ${baseUrl}\nSend header \`x-lt-actor: <your agent name>\` on every call (approver actions need an \`approver:\` prefix). Call the URL directly or use twin_request, then check_session.\n\n---\n\n${docsFor(origin, build.version, session.id)}`,
+        text: `Session \`${session.id}\` on twin v${build.version}.\nBase URL: ${baseUrl}\nSend header \`x-lt-actor: <your agent name>\` on every call (approver actions need an \`approver:\` prefix). Outbound channels: point Slack/email/LLM calls at ${origin}/api/twin/${session.id}/egress/<channel> (e.g. /egress/slack); the twin records them and flags personal data.\nCall the URL directly or use twin_request, then check_session.\n\n---\n\n${docsFor(origin, build.version, session.id)}`,
         log: `Test session ${session.id} on v${build.version}`,
         data: { sessionId: session.id, baseUrl, version: build.version, actorHeader: "x-lt-actor" },
       };

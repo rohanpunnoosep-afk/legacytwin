@@ -7,7 +7,7 @@ export function entity(set: string, label: string, description: string, spec: st
   const fields = spec.split(" ").map((token): TemplateField => {
     const [head, ref] = token.split(">");
     const type = head.includes("#") ? "number" : head.includes("@") ? "date" : head.includes("!") ? "boolean" : "string";
-    return { name: head.replace(/[*#@!]/g, ""), type, ...(head.includes("*") && { key: true }), ...(ref && { ref }) };
+    return { name: head.replace(/[*#@!~]/g, ""), type, ...(head.includes("*") && { key: true }), ...(head.includes("~") && { pii: true }), ...(ref && { ref }) };
   });
   return { set, label, description, fields };
 }

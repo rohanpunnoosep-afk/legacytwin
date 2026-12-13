@@ -138,6 +138,8 @@ export interface TwinSession {
   audit: AuditEntry[];
   faults: FaultConfig;
   calls: number;
+  /** Messages the app under test sent to mock outbound channels (Slack, email, LLM) during the session. */
+  egress?: { at: string; channel: string; actor: string; body: string; leaks: string[] }[];
 }
 
 export interface ODataResponse {

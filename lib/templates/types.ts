@@ -7,6 +7,7 @@ export interface TemplateField {
   type: "string" | "number" | "boolean" | "date";
   key?: boolean; // exactly one key field per entity; string ids
   ref?: string; // entity set this field points to (drawn as an edge on the map)
+  pii?: boolean; // personal or sensitive data: must never leave the system through an outbound channel
 }
 
 export interface TemplateEntity {
@@ -102,6 +103,7 @@ export interface Template {
   protocol: string; // shown in docs, e.g. "REST-style JSON over the twin's OData envelope"
   summary: string; // one paragraph: what it models and what startups build on it
   hero?: boolean;
+  knownHosts?: string[]; // add_source with a URL on one of these hosts starts from this template
   engine: "p2p" | "generic"; // "p2p" = the original SAP engine (lib/twin), "generic" = lib/templates/engine.ts
   entities: TemplateEntity[];
   rules: GenericRule[]; // empty for engine "p2p"
