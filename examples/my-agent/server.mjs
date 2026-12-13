@@ -41,7 +41,9 @@ async function handle({ message, twinBaseUrl, actor }) {
   const key = process.env.AI_GATEWAY_API_KEY;
   if (!key) return "No AI_GATEWAY_API_KEY set, so this template agent did nothing.";
   const call = twin(twinBaseUrl, actor);
-  const messages = [{ role: "system", content: SYSTEM }, { role: "user", content: message }];
+  // Read the twin's generated tester docs, like an engineer integrating against it would.
+  const docs = await fetch(new URL("/api/docs", twinBaseUrl)).then((r) => (r.ok ? r.text() : "")).catch(() => "");
+  const messages = [{ role: "system", content: `${SYSTEM}\n\nERP documentation:\n${docs.slice(0, 12000)}` }, { role: "user", content: message }];
   for (let step = 0; step < 8; step++) {
     const res = await fetch(GATEWAY, {
       method: "POST",

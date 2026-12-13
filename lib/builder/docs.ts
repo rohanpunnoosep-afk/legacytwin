@@ -14,7 +14,7 @@ function ruleText({ key, params }: RuleConfig): string {
     case "supplier.must_be_active":
       return "Creating a purchase order for a supplier with `IsBlocked = true` returns HTTP 400.";
     case "payment.requires_cleared_invoice":
-      return "Paying a `BLOCKED` invoice returns HTTP 400.";
+      return "Paying a `BLOCKED` invoice returns HTTP 400. Invoice `Status`: `CLEARED` means matched and ready to pay (not yet paid), `BLOCKED` means it failed the match, `PAID` means a payment exists.";
   }
 }
 
