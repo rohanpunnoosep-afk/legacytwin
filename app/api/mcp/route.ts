@@ -2,7 +2,7 @@
 import { ResourceTemplate } from "@modelcontextprotocol/server";
 import { createMcpHandler, getPublicOrigin } from "mcp-handler";
 import { callTool, docsFor, tools, type ToolName } from "@/lib/mcp/tools";
-import { withWs } from "@/lib/workspace";
+import { resetWorkspace, withWs } from "@/lib/workspace";
 
 const INSTRUCTIONS = `LegacyTwin is a digital twin of a confidential legacy system, holding only synthetic data. Use it to build and test integrations without touching the real system.
 Fastest start: list_templates, then use_template for a working twin of a common legacy system, then refine it with add_source.
@@ -32,5 +32,18 @@ function handler(request: Request) {
   )(request);
 }
 
-const synced = withWs(handler);
+// Stateless transport (no observable disconnect): reset the workspace on connect and on session end.
+async function route(request: Request) {
+  if (request.method === "DELETE") {
+    resetWorkspace();
+    return new Response(null, { status: 200 });
+  }
+  if (request.method === "POST") {
+    const body = await request.clone().json().catch(() => null);
+    if ([body].flat().some((m) => m?.method === "initialize")) resetWorkspace();
+  }
+  return handler(request);
+}
+
+const synced = withWs(route);
 export { synced as GET, synced as POST, synced as DELETE };
