@@ -8,8 +8,8 @@ type Stored = Workspace & { rev?: number };
 const g = globalThis as unknown as { __lt?: Stored; __ltTimer?: ReturnType<typeof setTimeout>; __ltSaving?: Promise<unknown> };
 
 const KEY = "lt:ws";
-const REDIS_URL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-const REDIS_TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+const REDIS_URL = process.env.KV_REST_API_URL || process.env.STORAGE_KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
+const REDIS_TOKEN = process.env.KV_REST_API_TOKEN || process.env.STORAGE_KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
 const shared = Boolean(REDIS_URL && REDIS_TOKEN);
 let warned = false;
 
