@@ -8,13 +8,20 @@ const LINKS = [
   { href: "/erp", label: "Browse the twin ERP" },
 ];
 
-// Synthetic sample rows, shown on both sides of the mirror.
-const ORDERS = [
-  ["PO-1041", "Acme Office Supply", "2026-11-02", "1,240.00", "Received"],
-  ["PO-1042", "Northwind Paper Co", "2026-11-09", "6,815.50", "Awaiting approval"],
-  ["PO-1043", "Contoso Hardware", "2026-11-17", "389.90", "Invoiced"],
-  ["PO-1044", "Globex Logistics", "2026-11-24", "12,400.00", "Approved"],
-  ["PO-1045", "Initech Furniture", "2026-12-01", "2,075.25", "Open"],
+// Illustrative "production" rows (well-known vendors, made-up figures) and the twin's synthetic stand-ins: same shape, different values.
+const REAL_ORDERS = [
+  ["PO-1041", "Staples Business Advantage", "2026-11-02", "1,240.00", "Received"],
+  ["PO-1042", "W.W. Grainger", "2026-11-09", "6,815.50", "Awaiting approval"],
+  ["PO-1043", "Fastenal Company", "2026-11-17", "389.90", "Invoiced"],
+  ["PO-1044", "Uline", "2026-11-24", "12,400.00", "Approved"],
+  ["PO-1045", "McMaster-Carr", "2026-12-01", "2,075.25", "Open"],
+];
+const TWIN_ORDERS = [
+  ["PO-7301", "Bluefinch Supply Co", "2026-10-14", "980.40", "Received"],
+  ["PO-7302", "Quillmark Paper Works", "2026-10-21", "5,302.75", "Awaiting approval"],
+  ["PO-7303", "Ironleaf Fasteners", "2026-10-30", "412.60", "Invoiced"],
+  ["PO-7304", "Pinecrest Packaging", "2026-11-06", "9,875.00", "Approved"],
+  ["PO-7305", "Tallgrass Industrial", "2026-11-13", "1,650.10", "Open"],
 ];
 
 const NODES = [
@@ -45,7 +52,7 @@ const CSS = `
 @media (prefers-reduced-motion: reduce) { .lt-wire i, .lt-loop { animation: none !important } }
 `;
 
-function Orders({ head, cell }: { head: string; cell: string }) {
+function Orders({ rows, head, cell }: { rows: string[][]; head: string; cell: string }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full border-collapse text-left text-[11px] whitespace-nowrap">
@@ -57,7 +64,7 @@ function Orders({ head, cell }: { head: string; cell: string }) {
           </tr>
         </thead>
         <tbody>
-          {ORDERS.map((row) => (
+          {rows.map((row) => (
             <tr key={row[0]} className="even:bg-slate-50">
               {row.map((v, i) => (
                 <td key={i} className={`${cell} ${i === 3 ? "text-right tabular-nums" : ""}`}>{v}</td>
@@ -108,7 +115,7 @@ export default function Home() {
             <div className="p-3">
               <p className="mb-2 font-bold text-[#2f4a6d]">Purchase Orders</p>
               <div className="border border-slate-400 bg-white">
-                <Orders head="bg-[#b8c6da]" cell="border border-slate-300 px-2 py-1" />
+                <Orders rows={REAL_ORDERS} head="bg-[#b8c6da]" cell="border border-slate-300 px-2 py-1" />
               </div>
             </div>
           </div>
@@ -127,7 +134,7 @@ export default function Home() {
               <span className="rounded-full bg-amber-100 px-2 py-0.5 text-amber-900">synthetic data</span>
               <span className="rounded-full bg-sky-100 px-2 py-0.5 text-sky-900">OData API</span>
             </div>
-            <Orders head="text-slate-500" cell="border-b border-slate-100 px-2 py-1.5" />
+            <Orders rows={TWIN_ORDERS} head="text-slate-500" cell="border-b border-slate-100 px-2 py-1.5" />
             <div className="mt-3 flex flex-wrap gap-2 text-xs">
               {["3-way match", "Approval > 5,000"].map((rule) => (
                 <span key={rule} className="rounded-md border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-emerald-800">{rule}</span>
