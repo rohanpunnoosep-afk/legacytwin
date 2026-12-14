@@ -1,5 +1,5 @@
 import { connection } from "next/server";
-import { latestBuild, ws } from "@/lib/workspace";
+import { latestBuild, withWs, ws } from "@/lib/workspace";
 import type { TwinSession } from "@/lib/types";
 
 type Row = Record<string, unknown>;
@@ -26,7 +26,7 @@ function activeSession(version: number): TwinSession | undefined {
   return current[current.length - 1];
 }
 
-export async function GET() {
+export const GET = withWs(async () => {
   await connection(); // live in-memory state: never prerender
   const build = latestBuild();
   if (!build) return Response.json(null);
@@ -60,4 +60,4 @@ export async function GET() {
     ),
   };
   return Response.json(body);
-}
+});

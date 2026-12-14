@@ -1,8 +1,8 @@
 import { rebuild } from "@/lib/builder";
 import { resolveQuestion } from "@/lib/input";
-import { ws } from "@/lib/workspace";
+import { withWs, ws } from "@/lib/workspace";
 
-export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
+export const POST = withWs(async (request: Request, { params }: { params: Promise<{ id: string }> }) => {
   const { id } = await params;
   const { answer, by } = ((await request.json().catch(() => null)) ?? {}) as { answer?: unknown; by?: unknown };
   if (typeof answer !== "string" || !answer.trim()) return Response.json({ error: "Expected { answer, by? }" }, { status: 400 });
@@ -14,4 +14,4 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   }
   const build = await rebuild();
   return Response.json({ cards: ws().cards, questions: ws().questions, build });
-}
+});

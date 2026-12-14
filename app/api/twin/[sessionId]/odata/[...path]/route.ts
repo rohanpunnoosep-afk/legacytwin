@@ -1,4 +1,5 @@
 import { errorBody, getSession, handleOData } from "@/lib/twin";
+import { withWs } from "@/lib/workspace";
 
 type Ctx = { params: Promise<{ sessionId: string; path: string[] }> };
 
@@ -18,4 +19,5 @@ async function handle(request: Request, { params }: Ctx) {
   return Response.json(res.body, { status: res.status, headers: res.headers });
 }
 
-export { handle as GET, handle as POST, handle as PATCH, handle as DELETE };
+const synced = withWs(handle);
+export { synced as GET, synced as POST, synced as PATCH, synced as DELETE };

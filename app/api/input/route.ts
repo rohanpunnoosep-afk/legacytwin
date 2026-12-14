@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { ingest } from "@/lib/input";
-import { ws } from "@/lib/workspace";
+import { withWs, ws } from "@/lib/workspace";
 import { rebuild } from "@/lib/builder";
 
 const body = z.object({
@@ -14,11 +14,11 @@ const body = z.object({
     .max(10),
 });
 
-export async function POST(request: Request) {
+export const POST = withWs(async (request: Request) => {
   const parsed = body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "Expected { sources: [{ type, name, text }] }" }, { status: 400 });
   await ingest(parsed.data.sources);
   // Continuous builder: every input change produces a new twin build.
   const build = await rebuild();
   return Response.json({ cards: ws().cards, questions: ws().questions, buildVersion: build.version });
-}
+});

@@ -71,7 +71,7 @@ export default function BuildView() {
       <div className="mx-auto flex max-w-[1600px] flex-col gap-4">
         <header className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
           <div className="min-w-0">
-            <Link href="/" className="text-xs text-indigo-600 hover:underline">← Board</Link>
+            <Link href="/board" className="text-xs text-indigo-600 hover:underline">← Board</Link>
             <h1 className="text-lg font-bold">{system?.name ?? "LegacyTwin"}</h1>
             <p className="text-xs text-slate-500">Factory agents building the digital twin</p>
           </div>

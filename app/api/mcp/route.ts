@@ -2,6 +2,7 @@
 import { ResourceTemplate } from "@modelcontextprotocol/server";
 import { createMcpHandler, getPublicOrigin } from "mcp-handler";
 import { callTool, docsFor, tools, type ToolName } from "@/lib/mcp/tools";
+import { withWs } from "@/lib/workspace";
 
 const INSTRUCTIONS = `LegacyTwin is a digital twin of a confidential legacy system, holding only synthetic data. Use it to build and test integrations without touching the real system.
 Fastest start: list_templates, then use_template for a working twin of a common legacy system, then refine it with add_source.
@@ -31,4 +32,5 @@ function handler(request: Request) {
   )(request);
 }
 
-export { handler as GET, handler as POST, handler as DELETE };
+const synced = withWs(handler);
+export { synced as GET, synced as POST, synced as DELETE };

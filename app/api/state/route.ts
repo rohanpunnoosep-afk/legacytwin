@@ -1,9 +1,9 @@
 import { connection } from "next/server";
 import { CHECKLIST } from "@/lib/checklist";
-import { latestBuild, ws } from "@/lib/workspace";
+import { latestBuild, withWs, ws } from "@/lib/workspace";
 import type { AppState } from "@/app/components/api";
 
-export async function GET() {
+export const GET = withWs(async () => {
   await connection(); // live in-memory state: never prerender
   const { templateId, system, sources, cards, questions, builds, reports } = ws();
   let latest: AppState["latest"] = null;
@@ -24,4 +24,4 @@ export async function GET() {
     checklist: CHECKLIST,
   };
   return Response.json(state);
-}
+});

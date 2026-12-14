@@ -1,6 +1,6 @@
-import { resetWorkspace } from "@/lib/workspace";
+import { resetWorkspace, withWs } from "@/lib/workspace";
 
-export async function POST() {
+export const POST = withWs(async () => {
   resetWorkspace();
   return Response.json({ ok: true });
-}
+});

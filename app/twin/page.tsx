@@ -32,7 +32,7 @@ export default function TwinView() {
         <header className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
           <div className="min-w-0">
             <nav className="flex gap-3 text-xs text-indigo-600">
-              <Link href="/" className="hover:underline">← Board</Link>
+              <Link href="/board" className="hover:underline">← Board</Link>
               <Link href="/build" className="hover:underline">Build</Link>
               <a href="/erp" className="hover:underline">ERP view</a>
             </nav>
@@ -88,7 +88,7 @@ export default function TwinView() {
                 <p className="font-semibold">No twin yet.</p>
                 <p className="break-words">
                   Connect from Claude Code: <code className="break-all">{command}</code>, or{" "}
-                  <Link href="/" className="underline">load the demo on the board</Link>.
+                  <Link href="/board" className="underline">load the demo on the board</Link>.
                 </p>
               </div>
             )}

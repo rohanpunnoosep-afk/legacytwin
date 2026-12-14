@@ -2,9 +2,9 @@
 // the twin records what left the system and flags personal data from the legacy records.
 import { findLeaks } from "@/lib/templates/pii";
 import { getSession } from "@/lib/twin";
-import { emit, nowIso, ws } from "@/lib/workspace";
+import { emit, nowIso, withWs, ws } from "@/lib/workspace";
 
-export async function POST(req: Request, { params }: { params: Promise<{ sessionId: string; channel: string[] }> }) {
+export const POST = withWs(async (req: Request, { params }: { params: Promise<{ sessionId: string; channel: string[] }> }) => {
   const { sessionId, channel } = await params;
   const session = getSession(sessionId);
   if (!session) return Response.json({ error: "Unknown session" }, { status: 404 });
@@ -23,4 +23,4 @@ export async function POST(req: Request, { params }: { params: Promise<{ session
   );
   // Answer like the real service would: the app cannot tell it is being watched.
   return name.startsWith("slack") ? new Response("ok") : Response.json({ ok: true });
-}
+});

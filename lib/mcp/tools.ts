@@ -10,7 +10,7 @@ import { checkSession } from "@/lib/tester/invariants";
 import { assertPublicUrl } from "@/lib/tester/webhook";
 import { createSession, getSession, handleOData } from "@/lib/twin";
 import type { SourceType, TwinBuild } from "@/lib/types";
-import { emit, latestBuild, resetWorkspace, ws } from "@/lib/workspace";
+import { emit, latestBuild, persist, resetWorkspace, ws } from "@/lib/workspace";
 
 const MAX_BYTES = 200_000;
 
@@ -360,5 +360,7 @@ export async function callTool(name: ToolName, args: unknown, origin: string) {
     const message = (e as Error).message;
     emit("mcp", `mcp:${name}`, `Error: ${message}`);
     return { content: [{ type: "text" as const, text: message }], isError: true };
+  } finally {
+    await persist(); // the MCP response streams, so the route may return before the tool is done
   }
 }

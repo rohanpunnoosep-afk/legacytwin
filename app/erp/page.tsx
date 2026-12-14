@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api } from "@/app/components/api";
 import type { TwinData } from "@/app/api/twin/data/route";
-import { useLive } from "@/app/twin/useLive";
+import { lastGood, olderBuild, useLive } from "@/app/twin/useLive";
 import type { LtEvent } from "@/lib/types";
 
 const RECENT_MS = 3000;
@@ -22,10 +22,11 @@ function useTwinData() {
   useEffect(() => {
     let stopped = false;
     let timer: ReturnType<typeof setTimeout>;
+    const keep = lastGood<TwinData | null>(olderBuild);
     const tick = async () => {
       try {
         const res = await api<TwinData | null>("/api/twin/data", undefined, "GET");
-        if (!stopped) setData(res);
+        if (!stopped) setData(keep(res));
       } catch {
         // useLive reports connection errors
       }
@@ -135,7 +136,7 @@ export default function Erp() {
           ) : (
             <>
               <p className="text-sm font-bold">Build a twin first</p>
-              <Link href="/" className="text-blue-700 underline">Go to the board</Link>
+              <Link href="/board" className="text-blue-700 underline">Go to the board</Link>
             </>
           )}
         </main>

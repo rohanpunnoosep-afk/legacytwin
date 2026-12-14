@@ -1,7 +1,7 @@
 import { runTests } from "@/lib/tester";
-import { latestBuild } from "@/lib/workspace";
+import { latestBuild, withWs } from "@/lib/workspace";
 
-export async function POST(req: Request) {
+export const POST = withWs(async (req: Request) => {
   const { target = "sample" } = (await req.json().catch(() => ({}))) as { target?: string };
   if (target !== "sample" && !/^https?:\/\//.test(target)) {
     return Response.json({ error: 'target must be "sample" or an http(s) URL' }, { status: 400 });
@@ -12,4 +12,4 @@ export async function POST(req: Request) {
   } catch (e) {
     return Response.json({ error: (e as Error).message }, { status: 400 });
   }
-}
+});
