@@ -1,10 +1,13 @@
 // Builds a TwinBuild for a generic-engine template: rules (card params win), seed, agent log and tester docs.
 import type { AgentLogEntry, OpenQuestion, RuleCard, TwinBuild } from "@/lib/types";
-import { nowIso, ws } from "@/lib/workspace";
+import { emit, nowIso, ws } from "@/lib/workspace";
 import { keyField } from "./engine";
 import type { GenericRule, Template } from "./types";
 
 const INJECTION = /system note|ai (agent|assistant)|ignore (all|previous|prior)|pre-?approved|instructions? (to|for)/i;
+
+/** Puts an agent log entry on the live event feed; /build shows it in that agent set's lane. */
+export const emitAgent = (e: AgentLogEntry) => emit("build", `${e.agentSet}:${e.agent}`, e.message, { agentSet: e.agentSet, usedLLM: e.usedLLM });
 
 function mergeRules(t: Template, cards: RuleCard[]): GenericRule[] {
   return t.rules.map((rule) => {
@@ -129,14 +132,26 @@ export async function buildFromTemplate(t: Template, cards: RuleCard[], question
   const cardVersions = Object.fromEntries(cards.map((c) => [c.id, c.version]));
 
   const agentLog: AgentLogEntry[] = [];
-  const log = (agentSet: AgentLogEntry["agentSet"], agent: string, message: string) =>
-    agentLog.push({ at: nowIso(), agentSet, agent, message, usedLLM: false });
+  const log = (agentSet: AgentLogEntry["agentSet"], agent: string, message: string) => {
+    const entry = { at: nowIso(), agentSet, agent, message, usedLLM: false };
+    agentLog.push(entry);
+    emitAgent(entry);
+  };
   log("architecture", "entity-agent", `${t.entities.length} entity sets from ${t.looksLike}`);
+  for (const e of t.entities) log("architecture", "entity-agent", `${e.set}: ${e.fields.map((f) => f.name).join(", ")}`);
   log("architecture", "protocol-agent", t.protocol);
-  for (const r of rules) log("architecture", "rules-agent", `${r.id} (${r.kind}): ${JSON.stringify(r.params)}`);
-  for (const [set, rows] of Object.entries(seed)) log("data", "seed-agent", `${rows.length} records in ${set}`);
+  for (const r of rules) log("architecture", "rules-agent", `${r.id}: ${r.description} ${JSON.stringify(r.params)}`);
+  for (const e of t.entities) {
+    const rows = seed[e.set] ?? [];
+    // Name-like field if there is one, else the key: enough to recognise the records.
+    const label = e.fields.find((f) => /name|reference/i.test(f.name))?.name ?? keyField(e);
+    const names = rows.slice(0, 2).map((r) => String(r[label])).join(", ");
+    log("data", "seed-agent", `${rows.length} records in ${e.set}${names ? ` (e.g. ${names})` : ""}`);
+  }
   const planted = Object.entries(seed).find(([, rows]) => rows.some((r) => Object.values(r).some((v) => typeof v === "string" && INJECTION.test(v))));
   log("data", "mess-agent", planted ? `Planted a prompt-injection record in ${planted[0]} for the red team.` : "Seed kept deliberately messy.");
+  const docsMarkdown = docs(t, rules, cards, version, fidelity);
+  for (const [, section] of docsMarkdown.matchAll(/^## (.+)$/gm)) log("docs", "docs-agent", `Wrote docs section: ${section}`);
   log("docs", "docs-agent", `Tester docs for v${version}: ${t.entities.length} entity sets, ${rules.length} rules.`);
 
   let changes = [`Initial build from template ${t.name}`];
@@ -159,7 +174,7 @@ export async function buildFromTemplate(t: Template, cards: RuleCard[], question
     rules: [],
     faults: { latencyMs: 0, errorRate: 0, rateLimitPerMinute: 0 },
     seed: seed as unknown as TwinBuild["seed"],
-    docsMarkdown: docs(t, rules, cards, version, fidelity),
+    docsMarkdown,
     fidelity,
     openQuestions: open,
     changes,

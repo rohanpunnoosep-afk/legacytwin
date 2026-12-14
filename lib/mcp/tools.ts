@@ -46,6 +46,12 @@ const openQuestions = () => ws().questions.filter((q) => !q.resolved);
 const questionLines = () =>
   list(openQuestions().map((q) => `\`${q.id}\`: ${q.question}${q.options ? ` (options: ${q.options.join(" | ")})` : ""}`));
 
+/** Puts the live build page and the ERP view at the top of a tool's answer. */
+function watchFirst(result: Result, origin: string): Result {
+  result.text = `Watch the Factory agents build it live: ${origin}/build\nERP view: ${origin}/erp\n\n${result.text}`;
+  return result;
+}
+
 /** What every rebuilding tool reports back. */
 function buildReport(build: TwinBuild, origin: string, headline: string): Result {
   const view = `${origin}/twin`;
@@ -140,10 +146,12 @@ export const tools = {
     async ({ type, name, text, url }, origin) => {
       // A link to a system we have a template for (e.g. a FrontAccounting install) starts from that template.
       const known = url && TEMPLATES.find((t) => t.knownHosts?.some((h) => new URL(url).hostname.includes(h)));
-      if (known && ws().templateId !== known.id) await startFromTemplate(known.id);
+      const started = known && ws().templateId !== known.id;
+      if (started) await startFromTemplate(known.id);
       const body = url ? [text, await fetchText(url, origin).catch((e) => `(Could not fetch ${url}: ${(e as Error).message})`)].filter(Boolean).join("\n\n") : text;
       if (!body?.trim()) throw new Error("Pass non-empty `text` or a `url`");
-      return addAndBuild(() => ingest([{ type, name, text: body }]), origin, `Added ${name}`);
+      const result = await addAndBuild(() => ingest([{ type, name, text: body }]), origin, `Added ${name}`);
+      return started ? watchFirst(result, origin) : result;
     },
   ),
 
@@ -173,16 +181,16 @@ export const tools = {
         : build.rules.filter((r) => r.enabled).map((r) => `\`${r.key}\` ${JSON.stringify(r.params)}`);
       result.text += `\n\n**Entity sets**\n${list(entitySets)}\n\n**Rules**\n${list(rules)}`;
       Object.assign(result.data!, { templateId: id, entitySets, rules });
-      return result;
+      return watchFirst(result, origin);
     },
   ),
 
   load_sample_system: tool("Load the bundled SAP procure-to-pay demo sources (synthetic) and build the twin.", none, async (_, origin) => {
-    if (ws().templateId === "sap-p2p") return addAndBuild(loadSamples, origin, "Loaded the sample system");
+    if (ws().templateId === "sap-p2p") return watchFirst(await addAndBuild(loadSamples, origin, "Loaded the sample system"), origin);
     // The samples are the SAP demo: from another template, start over on sap-p2p (which loads and builds them).
     const result = buildReport(await startFromTemplate("sap-p2p"), origin, "Loaded the sample system.");
     result.data!.newCards = ws().cards.length;
-    return result;
+    return watchFirst(result, origin);
   }),
 
   list_rule_cards: tool(
@@ -215,7 +223,7 @@ export const tools = {
 
   build_twin: tool("Force a rebuild of the twin from the current rule cards.", none, async (_, origin) => {
     buildFor(); // nothing to rebuild before the first source
-    return buildReport(await rebuild(), origin, "Rebuilt.");
+    return watchFirst(buildReport(await rebuild(), origin, "Rebuilt."), origin);
   }),
 
   get_twin_docs: tool(

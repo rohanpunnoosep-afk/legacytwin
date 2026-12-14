@@ -6,7 +6,7 @@ import { buildData } from "./data";
 import { buildDocs } from "./docs";
 import type { Log } from "./log";
 import { getTemplate } from "@/lib/templates";
-import { buildFromTemplate } from "@/lib/templates/build";
+import { buildFromTemplate, emitAgent } from "@/lib/templates/build";
 
 const CONFLICT_PENALTY = 5;
 
@@ -50,8 +50,11 @@ export async function buildTwin(cards: RuleCard[], questions: OpenQuestion[], pr
   const agentLog: AgentLogEntry[] = [];
   const logFor =
     (agentSet: AgentLogEntry["agentSet"]): Log =>
-    (agent, message, usedLLM = false) =>
-      agentLog.push({ at: nowIso(), agentSet, agent, message, usedLLM });
+    (agent, message, usedLLM = false) => {
+      const entry = { at: nowIso(), agentSet, agent, message, usedLLM };
+      agentLog.push(entry);
+      emitAgent(entry);
+    };
 
   const version = (prev?.version ?? 0) + 1;
   const arch = parts.entities && parts.rules ? { entities: parts.entities, rules: parts.rules, faults: parts.faults ?? { latencyMs: 0, errorRate: 0, rateLimitPerMinute: 0 } } : buildArchitecture(cards, logFor("architecture"));
@@ -79,6 +82,8 @@ export async function buildTwin(cards: RuleCard[], questions: OpenQuestion[], pr
 
 export async function rebuild(parts: BuildParts = {}, log: AgentLogEntry[] = []): Promise<TwinBuild> {
   const template = getTemplate(ws().templateId);
+  emit("build", "twin-builder", `Factory: starting twin build for ${template?.name ?? ws().system.name}`, { status: "start" });
+  log.forEach(emitAgent); // entries produced outside this process (Factory import)
   const build =
     template?.engine === "generic"
       ? await buildFromTemplate(template, ws().cards, ws().questions, latestBuild())
@@ -86,7 +91,6 @@ export async function rebuild(parts: BuildParts = {}, log: AgentLogEntry[] = [])
   if (template && !build.template)
     build.template = { id: template.id, name: template.name, industry: template.industry, looksLike: template.looksLike, engine: template.engine, entities: template.entities, rules: template.rules };
   build.agentLog.unshift(...log);
-  for (const e of build.agentLog) emit("build", `${e.agentSet}:${e.agent}`, e.message, { agentSet: e.agentSet, usedLLM: e.usedLLM });
   emit("build", "twin-builder", `Twin v${build.version} built, fidelity ${build.fidelity}`, { version: build.version, fidelity: build.fidelity, changes: build.changes });
   ws().builds.push(build);
   return build;

@@ -31,7 +31,11 @@ export default function TwinView() {
       <div className="mx-auto flex max-w-[1800px] flex-col gap-4">
         <header className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
           <div className="min-w-0">
-            <Link href="/" className="text-xs text-indigo-600 hover:underline">← Board</Link>
+            <nav className="flex gap-3 text-xs text-indigo-600">
+              <Link href="/" className="hover:underline">← Board</Link>
+              <Link href="/build" className="hover:underline">Build</Link>
+              <a href="/erp" className="hover:underline">ERP view</a>
+            </nav>
             <h1 className="text-lg font-bold">{system?.name ?? "LegacyTwin"}</h1>
             {build?.template && (
               <p className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
