@@ -198,10 +198,9 @@ Changes to a supplier's bank account should be verified out of band, since that 
 
 | File | Shows |
 |---|---|
-| ![Landing](screenshots/01-landing-erp-vs-twin.png) | `01-landing-erp-vs-twin.png`: FrontAccounting-style ERP screen next to its twin |
-| ![ERP view](screenshots/02-erp-view.png) | `02-erp-view.png`: ERP-style view of the twin's tables (Suppliers, POs, GRN, invoices, payments) |
-| ![Twin map](screenshots/03-twin-map.png) | `03-twin-map.png`: system map of entities and rules |
-| ![Live build](screenshots/04-live-build.png) | `04-live-build.png`: Factory droids building the twin |
-| ![Board](screenshots/05-board.png) | `05-board.png`: inputs, twin, tester and human gate |
+| ![Dashboard](screenshots/01-dashboard.png) | `01-dashboard.png`: Purchases module menu and overdue supplier invoices |
+| ![Suppliers](screenshots/02-suppliers.png) | `02-suppliers.png`: supplier list, one inactive supplier |
+| ![Purchase orders](screenshots/03-purchase-orders.png) | `03-purchase-orders.png`: outstanding POs, PO-2026-148 (18,640.00) pending approval |
+| ![Supplier invoice](screenshots/04-supplier-invoices.png) | `04-supplier-invoices.png`: invoice entry against received goods, blocked by the 2% match rule |
 
-Screenshots are captured from the LegacyTwin twin (synthetic data), because the public FrontAccounting demo site is often unreachable.
+Screenshots are synthetic mock-ups of a FrontAccounting 2.4 install for the fictional Harbor & Pine Accounting LLC. All names and numbers are invented.

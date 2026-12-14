@@ -145,7 +145,7 @@ export const tools = {
     }),
     async ({ type, name, text, url }, origin) => {
       // A link to, or a doc naming, a system we have a template for (e.g. FrontAccounting) starts from that template.
-      const hay = (url ? new URL(url).hostname : `${name}\n${text ?? ""}`).toLowerCase();
+      const hay = `${url ?? ""}\n${name}\n${text ?? ""}`.toLowerCase();
       const known = TEMPLATES.find((t) => t.knownHosts?.some((h) => hay.includes(h)));
       const started = known && ws().templateId !== known.id;
       if (started) await startFromTemplate(known.id);
